@@ -73,7 +73,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Для обычной/RuStore сборки выставь ENABLED = false.
  */
 internal object DevFamilyOwner {
-    const val ENABLED = true
+    const val ENABLED = false
     const val MAX_FAMILY_DEVICES = 4
 
     private val CREATOR_DEVICE_HASHES: Set<String> = setOf()

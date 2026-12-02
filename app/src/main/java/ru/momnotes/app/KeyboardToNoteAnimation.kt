@@ -2,33 +2,70 @@ package ru.momnotes.app
 
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.os.SystemClock
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.PI
 import kotlin.math.cos
@@ -36,7 +73,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Контроллер и слой анимации «клава → заметки» (KeyboardToNoteAnimation).
+ * Контроллер и слой анимации «клавиатура → заметки» (KeyboardToNoteAnimation).
  *
  * Сам перелёт буквы остаётся быстрым (~460 мс), чтобы не мешать набору,
  * а визуальные эффекты (вспышка клавиши, шлейф, ореол, кольца и искорки приземления)
@@ -169,7 +206,6 @@ private object KeyboardKeyMap {
     private data class KeySpot(val col: Float, val row: Int)
 
     private val map: Map<Char, KeySpot> = buildMap {
-        // Русская раскладка ЙЦУКЕН
         val ruRow0 = listOf('й', 'ц', 'у', 'к', 'е', 'н', 'г', 'ш', 'щ', 'з', 'х', 'ъ')
         ruRow0.forEachIndexed { i, c -> put(c, KeySpot(0.045f + i * 0.0825f, 0)) }
         put('ё', KeySpot(0.375f, 0))
@@ -180,7 +216,6 @@ private object KeyboardKeyMap {
         val ruRow2 = listOf('я', 'ч', 'с', 'м', 'и', 'т', 'ь', 'б', 'ю')
         ruRow2.forEachIndexed { i, c -> put(c, KeySpot(0.16f + i * 0.085f, 2)) }
 
-        // Английская раскладка QWERTY
         val enRow0 = listOf('q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p')
         enRow0.forEachIndexed { i, c -> put(c, KeySpot(0.05f + i * 0.10f, 0)) }
 
@@ -190,11 +225,9 @@ private object KeyboardKeyMap {
         val enRow2 = listOf('z', 'x', 'c', 'v', 'b', 'n', 'm')
         enRow2.forEachIndexed { i, c -> put(c, KeySpot(0.20f + i * 0.10f, 2)) }
 
-        // Цифры
         val digits = listOf('1', '2', '3', '4', '5', '6', '7', '8', '9', '0')
         digits.forEachIndexed { i, c -> put(c, KeySpot(0.05f + i * 0.10f, 0)) }
 
-        // Пунктуация и символы
         put(',', KeySpot(0.20f, 3))
         put('.', KeySpot(0.80f, 3))
         put('!', KeySpot(0.16f, 2))
@@ -293,7 +326,21 @@ internal fun KeyboardToNoteOverlay(
                 }
             }
 
-            // 2. Удлинённый шлейф кометы (тянется за буквой и мягко растворяется после её приземления)
+            // 1.5. Мягкая светящаяся нить траектории
+            val arcAlpha = (1f - ((lifeRaw - 0.15f) / 0.55f).coerceIn(0f, 1f)) * 0.16f
+            if (arcAlpha > 0.01f) {
+                val ribbon = Path().apply {
+                    moveTo(p.start.x, p.start.y)
+                    quadraticBezierTo(p.control.x, p.control.y, pos.x, pos.y)
+                }
+                drawPath(
+                    path = ribbon,
+                    color = p.accentColor.copy(alpha = arcAlpha),
+                    style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
+
+            // 2. Удлинённый шлейф кометы
             val trailFade = (1f - ((lifeRaw - 0.25f) / 0.55f).coerceIn(0f, 1f))
             if (trailFade > 0.01f) {
                 listOf(
@@ -315,7 +362,7 @@ internal fun KeyboardToNoteOverlay(
                 }
             }
 
-            // 3. Летящий символ + светящееся гало (во время полёта и лёгкое эхо сразу после)
+            // 3. Летящий символ + светящееся гало
             val glyphFadeOut = if (flightRaw < 1f) {
                 if (flightRaw < 0.10f) flightRaw / 0.10f else 1f
             } else {
@@ -349,14 +396,13 @@ internal fun KeyboardToNoteOverlay(
                 }
             }
 
-            // 4. Длинные эффекты приземления в точке вставки (начинаются на 72% полёта и живут до конца totalLifeNanos)
+            // 4. Эффекты приземления в точке вставки
             val landStartNanos = (p.flightDurationNanos * 0.72f).toLong()
             if (elapsed > landStartNanos) {
                 val landRaw = ((elapsed - landStartNanos).toFloat() / (p.totalLifeNanos - landStartNanos).toFloat()).coerceIn(0f, 1f)
                 val landEase = FastOutSlowInEasing.transform(landRaw)
                 val fade = (1f - landRaw) * (1f - landRaw * 0.25f)
 
-                // Мягкая вспышка в месте вставки
                 if (landRaw < 0.65f) {
                     val glowFade = 1f - (landRaw / 0.65f)
                     drawCircle(
@@ -366,7 +412,6 @@ internal fun KeyboardToNoteOverlay(
                     )
                 }
 
-                // Первое расширяющееся кольцо
                 drawCircle(
                     color = p.accentColor.copy(alpha = 0.65f * fade),
                     radius = (4f + landEase * 24f).dp.toPx(),
@@ -374,7 +419,6 @@ internal fun KeyboardToNoteOverlay(
                     style = Stroke(width = (2.0f - landRaw * 1.1f).coerceAtLeast(0.7f).dp.toPx())
                 )
 
-                // Второе, более широкое и воздушное эхо-кольцо
                 if (landRaw > 0.14f) {
                     val secondRaw = ((landRaw - 0.14f) / 0.86f).coerceIn(0f, 1f)
                     val secondEase = FastOutSlowInEasing.transform(secondRaw)
@@ -386,7 +430,6 @@ internal fun KeyboardToNoteOverlay(
                     )
                 }
 
-                // Звёздочки-искорки, разлетающиеся от точки приземления
                 p.sparkAnglesRad.forEachIndexed { idx, angle ->
                     val dist = (5f + landEase * (22f + (idx % 2) * 8f)).dp.toPx()
                     val sx = p.end.x + cos(angle) * dist
@@ -402,6 +445,492 @@ internal fun KeyboardToNoteOverlay(
             }
         }
     }
+}
+
+private data class MiniKeyCap(
+    val keyId: String,
+    val label: String,
+    val charValue: Char,
+    val rect: Rect,
+    val isAccentKey: Boolean = false
+)
+
+/**
+ * Зацикленный живой мини-видео предпросмотр анимации «Клавиатура → заметки».
+ * Работает как автономное 60fps-видео без видеофайлов, а также реагирует на нажатия по клавишам.
+ */
+@Composable
+internal fun KeyboardToNoteMiniPreview(
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val demoPhrases = remember {
+        listOf("Заметки +", "Идея дня ✨", "Список дел!")
+    }
+
+    var typedText by remember { mutableStateOf("") }
+    var phraseIdx by remember { mutableIntStateOf(0) }
+    var manualPauseUntilMs by remember { mutableLongStateOf(0L) }
+    var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
+
+    var rootPosInWindow by remember { mutableStateOf(Offset.Zero) }
+    var textPosInWindow by remember { mutableStateOf(Offset.Zero) }
+    var kbPosInWindow by remember { mutableStateOf(Offset.Zero) }
+    var kbSize by remember { mutableStateOf(IntSize.Zero) }
+
+    val particles = remember { mutableStateListOf<FlyingKeyParticle>() }
+    val keyFlashUntil = remember { mutableStateMapOf<String, Long>() }
+    var nextParticleId by remember { mutableLongStateOf(1L) }
+    var frameNanos by remember { mutableLongStateOf(0L) }
+
+    val keyCaps = remember(kbSize) {
+        if (kbSize.width <= 0 || kbSize.height <= 0) emptyList()
+        else buildMiniKeyCaps(kbSize.width.toFloat(), kbSize.height.toFloat())
+    }
+
+    fun currentCursorTargetLocal(): Offset {
+        val layout = textLayoutResult
+        val base = textPosInWindow - rootPosInWindow
+        if (layout == null) {
+            return Offset(base.x + 12f, base.y + 18f)
+        }
+        val safeIdx = typedText.length.coerceIn(0, layout.layoutInput.text.length)
+        val rect = layout.getCursorRect(safeIdx)
+        return Offset(
+            x = base.x + rect.left + 3f,
+            y = base.y + (rect.top + rect.bottom) * 0.5f
+        )
+    }
+
+    fun launchCharFromKey(cap: MiniKeyCap, appendChar: Char) {
+        val now = System.nanoTime()
+        keyFlashUntil[cap.keyId] = now + 420_000_000L
+
+        if (appendChar != ' ') {
+            val kbOffset = kbPosInWindow - rootPosInWindow
+            val start = Offset(
+                x = kbOffset.x + cap.rect.center.x,
+                y = kbOffset.y + cap.rect.center.y
+            )
+            val end = currentCursorTargetLocal()
+            val midX = (start.x + end.x) * 0.5f
+            val control = Offset(
+                x = midX - (end.x - start.x) * 0.16f,
+                y = (minOf(start.y, end.y) - 110f).coerceAtLeast(18f)
+            )
+            if (particles.size >= 20) particles.removeAt(0)
+            val baseAngle = Random.nextFloat() * 2f * PI.toFloat()
+            val sparks = List(5) { s -> baseAngle + s * (2f * PI.toFloat() / 5f) }
+            particles.add(
+                FlyingKeyParticle(
+                    id = nextParticleId++,
+                    glyph = appendChar.toString(),
+                    start = start,
+                    control = control,
+                    end = end,
+                    createdAtNanos = now,
+                    flightDurationNanos = 420_000_000L,
+                    totalLifeNanos = 980_000_000L,
+                    initialRotationDeg = Random.nextFloat() * 18f - 9f,
+                    accentColor = accentColor,
+                    textColor = Color(0xFFFFF6E4),
+                    showKeycap = true,
+                    sparkAnglesRad = sparks
+                )
+            )
+        }
+    }
+
+    // Непрерывное обновление кадров для частиц и вспышек клавиш
+    LaunchedEffect(Unit) {
+        while (true) {
+            withFrameNanos { nanos ->
+                frameNanos = nanos
+                if (particles.isNotEmpty()) {
+                    particles.removeAll { p -> nanos - p.createdAtNanos >= p.totalLifeNanos }
+                }
+                if (keyFlashUntil.isNotEmpty()) {
+                    val expired = keyFlashUntil.filterValues { it <= nanos }.keys.toList()
+                    expired.forEach { keyFlashUntil.remove(it) }
+                }
+            }
+        }
+    }
+
+    // Автоматический цикл «печати» как мини-видео
+    LaunchedEffect(Unit) {
+        delay(350)
+        while (true) {
+            val phrase = demoPhrases[phraseIdx % demoPhrases.size]
+            typedText = ""
+            delay(280)
+            for (ch in phrase) {
+                while (SystemClock.uptimeMillis() < manualPauseUntilMs) {
+                    delay(200)
+                }
+                val match = keyCaps.firstOrNull {
+                    it.charValue.equals(ch, ignoreCase = true)
+                } ?: keyCaps.firstOrNull()
+                if (match != null) {
+                    launchCharFromKey(match, ch)
+                }
+                delay(290)
+                if (SystemClock.uptimeMillis() >= manualPauseUntilMs) {
+                    typedText += ch
+                }
+                delay(120)
+            }
+            delay(1350)
+            phraseIdx = (phraseIdx + 1) % demoPhrases.size
+        }
+    }
+
+    val pulse = rememberInfiniteTransition(label = "mini-kb-cursor")
+    val cursorAlpha by pulse.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.15f,
+        animationSpec = infiniteRepeatable(tween(520), RepeatMode.Reverse),
+        label = "cursor-blink"
+    )
+    val recDotAlpha by pulse.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.35f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+        label = "rec-dot"
+    )
+
+    val keyPaint = remember {
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+    }
+    val flyPaint = remember {
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+    }
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(228.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = Color(0xFF141210),
+        border = BorderStroke(1.2.dp, accentColor.copy(alpha = 0.45f))
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF1E1913), Color(0xFF12100E))
+                    )
+                )
+                .onGloballyPositioned { coords ->
+                    if (coords.isAttached) rootPosInWindow = coords.positionInWindow()
+                }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                // Мини-окно заметки
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFF211C16),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(accentColor.copy(alpha = recDotAlpha))
+                                )
+                                Text(
+                                    "Моя заметка",
+                                    color = Color(0xFFAFA28E),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(7.dp),
+                                color = accentColor.copy(alpha = 0.16f)
+                            ) {
+                                Text(
+                                    "Нажми клавишу",
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                    color = accentColor,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(bottom = 4.dp)
+                        ) {
+                            Text(
+                                text = typedText.ifEmpty { " " },
+                                color = Color(0xFFFFF7E8),
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                onTextLayout = { textLayoutResult = it },
+                                modifier = Modifier.onGloballyPositioned { coords ->
+                                    if (coords.isAttached) textPosInWindow = coords.positionInWindow()
+                                }
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .padding(start = 2.dp)
+                                    .size(width = 2.dp, height = 20.dp)
+                                    .background(accentColor.copy(alpha = cursorAlpha), RoundedCornerShape(1.dp))
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(8.dp))
+
+                // Мини-клавиатура
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(104.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF1A1714))
+                        .onSizeChanged { kbSize = it }
+                        .onGloballyPositioned { coords ->
+                            if (coords.isAttached) kbPosInWindow = coords.positionInWindow()
+                        }
+                        .pointerInput(keyCaps) {
+                            detectTapGestures { tap ->
+                                val hit = keyCaps.firstOrNull { it.rect.contains(tap) } ?: return@detectTapGestures
+                                manualPauseUntilMs = SystemClock.uptimeMillis() + 3600L
+                                if (typedText.length >= 16) typedText = ""
+                                launchCharFromKey(hit, hit.charValue)
+                                typedText += hit.charValue
+                            }
+                        }
+                ) {
+                    val now = if (frameNanos == 0L) System.nanoTime() else frameNanos
+                    val corner = 5.dp.toPx()
+                    keyCaps.forEach { cap ->
+                        val flashEnd = keyFlashUntil[cap.keyId] ?: 0L
+                        val flashFrac = if (flashEnd > now) {
+                            ((flashEnd - now).toFloat() / 420_000_000f).coerceIn(0f, 1f)
+                        } else 0f
+
+                        val liftY = -flashFrac * 3.dp.toPx()
+                        val r = cap.rect.translate(0f, liftY)
+                        val baseBg = when {
+                            flashFrac > 0f -> accentColor.copy(alpha = 0.25f + 0.40f * flashFrac)
+                            cap.isAccentKey -> accentColor.copy(alpha = 0.14f)
+                            else -> Color(0xFF2B2620)
+                        }
+                        drawRoundRect(
+                            color = baseBg,
+                            topLeft = r.topLeft,
+                            size = r.size,
+                            cornerRadius = CornerRadius(corner, corner)
+                        )
+                        drawRoundRect(
+                            color = if (flashFrac > 0f) accentColor else Color.White.copy(alpha = 0.09f),
+                            topLeft = r.topLeft,
+                            size = r.size,
+                            cornerRadius = CornerRadius(corner, corner),
+                            style = Stroke(width = if (flashFrac > 0f) 1.3.dp.toPx() else 0.7.dp.toPx())
+                        )
+
+                        drawIntoCanvas { canvas ->
+                            keyPaint.textSize = if (cap.label.length > 2) 8.5.dp.toPx() else 10.dp.toPx()
+                            keyPaint.color = when {
+                                flashFrac > 0f -> Color.White
+                                cap.isAccentKey -> accentColor
+                                else -> Color(0xFFE7DEC9)
+                            }.toArgb()
+                            val yOff = -(keyPaint.descent() + keyPaint.ascent()) * 0.5f
+                            canvas.nativeCanvas.drawText(cap.label, r.center.x, r.center.y + yOff, keyPaint)
+                        }
+                    }
+                }
+            }
+
+            // Поверх мини-редактора и клавиатуры: слой летящих букв, кометных шлейфов и искорок
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val now = if (frameNanos == 0L) System.nanoTime() else frameNanos
+                val glyphPx = 16.dp.toPx()
+                particles.forEach { p ->
+                    val elapsed = now - p.createdAtNanos
+                    if (elapsed < 0L || elapsed > p.totalLifeNanos) return@forEach
+
+                    val flightRaw = (elapsed.toFloat() / p.flightDurationNanos.toFloat()).coerceIn(0f, 1f)
+                    val lifeRaw = (elapsed.toFloat() / p.totalLifeNanos.toFloat()).coerceIn(0f, 1f)
+                    val t = FastOutSlowInEasing.transform(flightRaw)
+                    val pos = quadBezier(p.start, p.control, p.end, t)
+
+                    // Светящаяся траектория
+                    val arcAlpha = (1f - ((lifeRaw - 0.15f) / 0.55f).coerceIn(0f, 1f)) * 0.25f
+                    if (arcAlpha > 0.01f) {
+                        val ribbon = Path().apply {
+                            moveTo(p.start.x, p.start.y)
+                            quadraticBezierTo(p.control.x, p.control.y, pos.x, pos.y)
+                        }
+                        drawPath(ribbon, p.accentColor.copy(alpha = arcAlpha), style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
+                    }
+
+                    // Шлейф
+                    val trailFade = (1f - ((lifeRaw - 0.25f) / 0.55f).coerceIn(0f, 1f))
+                    if (trailFade > 0.01f) {
+                        listOf(0.07f to 0.36f, 0.16f to 0.24f, 0.26f to 0.12f).forEachIndexed { idx, (lag, a) ->
+                            val lagElapsed = (elapsed.toFloat() - lag * p.flightDurationNanos).coerceAtLeast(0f)
+                            val et = FastOutSlowInEasing.transform((lagElapsed / p.flightDurationNanos).coerceIn(0f, 1f))
+                            if (elapsed > lag * p.flightDurationNanos && et < 0.995f) {
+                                drawCircle(
+                                    color = p.accentColor.copy(alpha = a * trailFade),
+                                    radius = (3.8f - idx * 0.8f).dp.toPx(),
+                                    center = quadBezier(p.start, p.control, p.end, et)
+                                )
+                            }
+                        }
+                    }
+
+                    // Буква + ореол
+                    val glyphFadeOut = if (flightRaw < 1f) {
+                        if (flightRaw < 0.12f) flightRaw / 0.12f else 1f
+                    } else {
+                        val post = ((elapsed - p.flightDurationNanos).toFloat() / 240_000_000f).coerceIn(0f, 1f)
+                        (1f - post) * (1f - post)
+                    }
+                    if (glyphFadeOut > 0.01f) {
+                        val scale = 1.05f + sin(flightRaw * PI.toFloat()) * 0.35f
+                        drawCircle(
+                            color = p.accentColor.copy(alpha = 0.28f * glyphFadeOut),
+                            radius = 12.dp.toPx() * scale,
+                            center = pos
+                        )
+                        drawIntoCanvas { canvas ->
+                            val native = canvas.nativeCanvas
+                            native.save()
+                            native.translate(pos.x, pos.y)
+                            native.rotate(p.initialRotationDeg * (1f - t))
+                            native.scale(scale, scale)
+                            flyPaint.textSize = glyphPx
+                            flyPaint.color = p.textColor.copy(alpha = glyphFadeOut).toArgb()
+                            val yOff = -(flyPaint.descent() + flyPaint.ascent()) * 0.5f
+                            native.drawText(p.glyph, 0f, yOff, flyPaint)
+                            native.restore()
+                        }
+                    }
+
+                    // Кольца и искорки приземления
+                    val landStart = (p.flightDurationNanos * 0.72f).toLong()
+                    if (elapsed > landStart) {
+                        val landRaw = ((elapsed - landStart).toFloat() / (p.totalLifeNanos - landStart).toFloat()).coerceIn(0f, 1f)
+                        val landEase = FastOutSlowInEasing.transform(landRaw)
+                        val fade = 1f - landRaw
+                        drawCircle(
+                            color = p.accentColor.copy(alpha = 0.65f * fade),
+                            radius = (3f + landEase * 16f).dp.toPx(),
+                            center = p.end,
+                            style = Stroke(width = 1.5.dp.toPx())
+                        )
+                        p.sparkAnglesRad.forEachIndexed { idx, angle ->
+                            val dist = (4f + landEase * (14f + (idx % 2) * 5f)).dp.toPx()
+                            drawSparkle(
+                                center = Offset(p.end.x + cos(angle) * dist, p.end.y + sin(angle) * dist),
+                                radius = (2.6f - landRaw * 1.6f).coerceAtLeast(0.6f).dp.toPx(),
+                                color = (if (idx % 2 == 0) p.accentColor else Color.White).copy(alpha = 0.78f * fade)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun buildMiniKeyCaps(w: Float, h: Float): List<MiniKeyCap> {
+    val out = mutableListOf<MiniKeyCap>()
+    val padX = w * 0.025f
+    val padY = h * 0.055f
+    val gapX = w * 0.012f
+    val gapY = h * 0.045f
+    val usableW = w - padX * 2f
+    val rowH = (h - padY * 2f - gapY * 3f) / 4f
+
+    fun addRow(rowIdx: Int, keys: List<Pair<String, Char>>, insetFrac: Float = 0f) {
+        val rowLeft = padX + usableW * insetFrac
+        val rowW = usableW * (1f - insetFrac * 2f)
+        val keyW = (rowW - gapX * (keys.size - 1)) / keys.size
+        val top = padY + rowIdx * (rowH + gapY)
+        keys.forEachIndexed { i, (lbl, ch) ->
+            val left = rowLeft + i * (keyW + gapX)
+            out.add(
+                MiniKeyCap(
+                    keyId = "r${rowIdx}_$i",
+                    label = lbl,
+                    charValue = ch,
+                    rect = Rect(left, top, left + keyW, top + rowH)
+                )
+            )
+        }
+    }
+
+    addRow(0, listOf("Й" to 'Й', "Ц" to 'Ц', "У" to 'У', "К" to 'К', "Е" to 'Е', "Н" to 'Н', "Г" to 'Г', "Ш" to 'Ш', "Щ" to 'Щ', "З" to 'З'))
+    addRow(1, listOf("Ф" to 'Ф', "Ы" to 'Ы', "В" to 'В', "А" to 'А', "П" to 'П', "Р" to 'Р', "О" to 'О', "Л" to 'Л', "Д" to 'Д', "Ж" to 'Ж'))
+    addRow(2, listOf("Я" to 'Я', "Ч" to 'Ч', "С" to 'С', "М" to 'М', "И" to 'И', "Т" to 'Т', "Ь" to 'Ь', "Б" to 'Б', "Ю" to 'Ю'), insetFrac = 0.045f)
+
+    // Нижний ряд: +, пробел, !, ✨
+    val top3 = padY + 3 * (rowH + gapY)
+    val weights = listOf(1.2f, 4.6f, 1.2f, 1.4f)
+    val totalWeight = weights.sum()
+    val avail3 = usableW - gapX * 3f
+    var curX = padX
+    val bottomDefs = listOf(
+        Triple("+", '+', true),
+        Triple("пробел", ' ', false),
+        Triple("!", '!', true),
+        Triple("✨", '✨', true)
+    )
+    bottomDefs.forEachIndexed { idx, (lbl, ch, isAcc) ->
+        val kw = avail3 * (weights[idx] / totalWeight)
+        out.add(
+            MiniKeyCap(
+                keyId = "r3_$idx",
+                label = lbl,
+                charValue = ch,
+                rect = Rect(curX, top3, curX + kw, top3 + rowH),
+                isAccentKey = isAcc
+            )
+        )
+        curX += kw + gapX
+    }
+    return out
 }
 
 private fun DrawScope.drawSparkle(center: Offset, radius: Float, color: Color) {

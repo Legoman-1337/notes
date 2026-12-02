@@ -3,21 +3,29 @@ package ru.momnotes.app
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,6 +53,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -52,14 +61,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+private val TourEase = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
 internal fun isFeatureTourDone(context: Context): Boolean =
     context.getSharedPreferences("mom_notes", Context.MODE_PRIVATE)
@@ -95,7 +112,7 @@ private val tourSlides = listOf(
         badge = "Мини-приложения внутри",
         title = "Плагины на все случаи",
         subtitle = "Вверху живут ваши плагины: учёт и табель, бюджет и копилка, трекеры здоровья, домашние списки и многое другое. Готовые наборы ставятся без интернета.",
-        note = "Включайте только те плагины, что нужны — остальные не занимают место на панели."
+        note = "Все плагины полностью бесплатны. Включайте только те, что нужны."
     ),
     TourSlide(
         badge = "Удобная организация",
@@ -106,7 +123,7 @@ private val tourSlides = listOf(
     TourSlide(
         badge = "Уют и эффекты",
         title = "Живые фоны, цвета и анимации",
-        subtitle = "Выбирайте для каждой заметки и плагина анимированный или статичный фон (сияние, озеро, сакура, дождь…), настраивайте цвета интерфейса и летящие с клавиш буквы.",
+        subtitle = "Выбирайте для экрана и заметок живой или статичный фон, настраивайте свои фото/GIF/видео, цвета интерфейса и анимацию «клавиатура → заметки».",
         note = "Этот экскурс всегда можно открыть заново в Настройках или в «О приложении»."
     )
 )
@@ -143,6 +160,30 @@ internal fun FeatureTourScreen(
         ),
         label = "tour-glow"
     )
+    val bgDrift by pulseTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(9000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "tour-bg-drift"
+    )
+    val ringExpand by pulseTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "tour-bell-ring"
+    )
+
+    val progressFraction by animateFloatAsState(
+        targetValue = (page + 1).toFloat() / total.toFloat(),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "tour-progress"
+    )
 
     Box(
         modifier = Modifier
@@ -156,6 +197,22 @@ internal fun FeatureTourScreen(
                 )
             )
     ) {
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val ang = bgDrift * 2f * PI.toFloat()
+            val c1 = Offset(size.width * (0.28f + 0.14f * cos(ang)), size.height * (0.20f + 0.06f * sin(ang)))
+            val c2 = Offset(size.width * (0.76f - 0.12f * cos(ang)), size.height * (0.74f - 0.06f * sin(ang)))
+            drawCircle(
+                brush = Brush.radialGradient(listOf(accent.copy(alpha = 0.14f), Color.Transparent), center = c1, radius = size.width * 0.62f),
+                radius = size.width * 0.62f,
+                center = c1
+            )
+            drawCircle(
+                brush = Brush.radialGradient(listOf(accent.copy(alpha = 0.09f), Color.Transparent), center = c2, radius = size.width * 0.55f),
+                radius = size.width * 0.55f,
+                center = c2
+            )
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -191,6 +248,24 @@ internal fun FeatureTourScreen(
 
             Spacer(Modifier.height(8.dp))
 
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progressFraction)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(accent)
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
+
             AnimatedContent(
                 targetState = page,
                 modifier = Modifier
@@ -198,11 +273,12 @@ internal fun FeatureTourScreen(
                     .weight(1f),
                 transitionSpec = {
                     val forward = targetState >= initialState
-                    (fadeIn(tween(260)) + slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) {
-                        if (forward) it / 5 else -it / 5
-                    }) togetherWith (fadeOut(tween(180)) + slideOutHorizontally(tween(240)) {
-                        if (forward) -it / 7 else it / 7
-                    })
+                    (fadeIn(tween(260, easing = TourEase)) +
+                            slideInHorizontally(tween(300, easing = TourEase)) { if (forward) it / 5 else -it / 5 } +
+                            scaleIn(tween(300, easing = TourEase), initialScale = 0.96f)) togetherWith
+                            (fadeOut(tween(180)) +
+                                    slideOutHorizontally(tween(240)) { if (forward) -it / 7 else it / 7 } +
+                                    scaleOut(tween(200), targetScale = 0.97f))
                 },
                 label = "feature-tour-slide"
             ) { index ->
@@ -246,7 +322,7 @@ internal fun FeatureTourScreen(
                     ) {
                         when (index) {
                             0 -> AiShowcaseVisual(accent = accent, floatOffset = ambientFloat)
-                            1 -> AlarmShowcaseVisual(accent = accent, glowAlpha = glowAlpha)
+                            1 -> AlarmShowcaseVisual(accent = accent, glowAlpha = glowAlpha, ringProgress = ringExpand)
                             2 -> PluginsShowcaseVisual(accent = accent, floatOffset = ambientFloat)
                             3 -> DragOrderShowcaseVisual(accent = accent, floatOffset = ambientFloat)
                             else -> ThemesEffectsShowcaseVisual(
@@ -316,13 +392,16 @@ internal fun FeatureTourScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (page > 0) {
-                    TextButton(onClick = { page-- }) {
+                AnimatedVisibility(
+                    visible = page > 0,
+                    enter = fadeIn(tween(200)) + scaleIn(initialScale = 0.9f),
+                    exit = fadeOut(tween(150)) + scaleOut(targetScale = 0.9f)
+                ) {
+                    TextButton(onClick = { if (page > 0) page-- }) {
                         Text("← Назад", fontSize = 15.sp)
                     }
-                } else {
-                    Spacer(Modifier.width(12.dp))
                 }
+                if (page == 0) Spacer(Modifier.width(12.dp))
                 Button(
                     onClick = { if (page < total - 1) page++ else onFinish() },
                     shape = RoundedCornerShape(16.dp),
@@ -332,12 +411,18 @@ internal fun FeatureTourScreen(
                         contentColor = contrastColor(accent)
                     )
                 ) {
-                    Text(
-                        if (page < total - 1) "Дальше →" else "Понятно, поехали!",
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    AnimatedContent(
+                        targetState = if (page < total - 1) "Дальше →" else "Понятно, поехали!",
+                        transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                        label = "tour-next-label"
+                    ) { label ->
+                        Text(
+                            label,
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
         }
@@ -346,6 +431,14 @@ internal fun FeatureTourScreen(
 
 @Composable
 private fun AiShowcaseVisual(accent: Color, floatOffset: Float) {
+    var activeIdx by remember { mutableIntStateOf(1) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(2000)
+            activeIdx = (activeIdx + 1) % 3
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -357,16 +450,28 @@ private fun AiShowcaseVisual(accent: Color, floatOffset: Float) {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             listOf("Алиса", "Gemini", "DeepSeek").forEachIndexed { idx, ai ->
+                val isSelected = idx == activeIdx
+                val bg by animateColorAsState(
+                    targetValue = if (isSelected) accent.copy(alpha = 0.20f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                    animationSpec = tween(260),
+                    label = "tour-ai-bg-$idx"
+                )
+                val scale by animateFloatAsState(
+                    targetValue = if (isSelected) 1.04f else 0.97f,
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                    label = "tour-ai-scale-$idx"
+                )
                 Surface(
                     modifier = Modifier
                         .weight(1f)
                         .graphicsLayer {
-                            translationY = if (idx == 1) floatOffset * 0.45f else 0f
+                            scaleX = scale
+                            scaleY = scale
+                            translationY = if (isSelected) floatOffset * 0.35f else 0f
                         },
                     shape = RoundedCornerShape(14.dp),
-                    color = if (idx == 1) accent.copy(alpha = 0.18f)
-                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                    border = if (idx == 1) BorderStroke(1.dp, accent.copy(alpha = 0.5f)) else null
+                    color = bg,
+                    border = if (isSelected) BorderStroke(1.2.dp, accent.copy(alpha = 0.6f)) else null
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 9.dp),
@@ -375,7 +480,7 @@ private fun AiShowcaseVisual(accent: Color, floatOffset: Float) {
                     ) {
                         AiAssistantIcon(ai, size = 18.dp)
                         Spacer(Modifier.width(6.dp))
-                        Text(ai, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Text(ai, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1)
                     }
                 }
             }
@@ -422,7 +527,7 @@ private fun AiShowcaseVisual(accent: Color, floatOffset: Float) {
 }
 
 @Composable
-private fun AlarmShowcaseVisual(accent: Color, glowAlpha: Float) {
+private fun AlarmShowcaseVisual(accent: Color, glowAlpha: Float, ringProgress: Float) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -431,14 +536,34 @@ private fun AlarmShowcaseVisual(accent: Color, glowAlpha: Float) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(
-            modifier = Modifier
-                .size(68.dp)
-                .clip(CircleShape)
-                .background(accent.copy(alpha = 0.14f + glowAlpha * 0.14f))
-                .border(1.5.dp, accent.copy(alpha = 0.45f), CircleShape),
+            modifier = Modifier.size(86.dp),
             contentAlignment = Alignment.Center
         ) {
-            NoteVectorIcon("bell", accent, size = 32.dp)
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val r1 = 26.dp.toPx() + ringProgress * 16.dp.toPx()
+                drawCircle(
+                    color = accent.copy(alpha = (1f - ringProgress) * 0.45f),
+                    radius = r1,
+                    style = Stroke(width = 2.dp.toPx())
+                )
+                val secondP = ((ringProgress + 0.5f) % 1f)
+                val r2 = 26.dp.toPx() + secondP * 16.dp.toPx()
+                drawCircle(
+                    color = accent.copy(alpha = (1f - secondP) * 0.35f),
+                    radius = r2,
+                    style = Stroke(width = 1.5.dp.toPx())
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = 0.14f + glowAlpha * 0.14f))
+                    .border(1.5.dp, accent.copy(alpha = 0.50f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                NoteVectorIcon("bell", accent, size = 30.dp)
+            }
         }
         Surface(
             shape = RoundedCornerShape(14.dp),
@@ -640,7 +765,7 @@ private fun ThemesEffectsShowcaseVisual(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Свои цвета, живые фоны и летящие буквы", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text("Свои фоны, живые темы и «клавиатура → заметки»", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 Text(
                     "✨",
                     fontSize = 16.sp,

@@ -8,12 +8,14 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.speech.RecognizerIntent
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -21,6 +23,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -43,34 +47,38 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Create
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -84,7 +92,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -102,13 +112,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
@@ -117,11 +127,20 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.Calendar
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.util.Locale
 import java.util.UUID
 
+private val SmoothEaseOut = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+
 private data class DraftSnapshot(val title: String, val body: String)
+
+private sealed class AppPickerRequest {
+    data class ExportFile(val format: NoteExportFormat) : AppPickerRequest()
+    data class AiPrompt(val assistant: String, val prompt: String, val attachments: List<File>) : AppPickerRequest()
+    data class PhotoFile(val path: String) : AppPickerRequest()
+}
 
 private fun detectInsertedRun(old: String, new: String): Pair<Int, String>? {
     val diff = new.length - old.length
@@ -143,7 +162,7 @@ private fun detectInsertedRun(old: String, new: String): Pair<Int, String>? {
 
 @Composable
 private fun ThemeShirtIcon(color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(20.dp)) {
+    Canvas(modifier.size(19.dp)) {
         val w = size.width
         val h = size.height
         val path = Path().apply {
@@ -163,17 +182,44 @@ private fun ThemeShirtIcon(color: Color, modifier: Modifier = Modifier) {
         drawPath(
             path = path,
             color = color,
-            style = Stroke(width = 1.9.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         )
     }
 }
 
+@Composable
+private fun EditorChecklistIcon(color: Color, modifier: Modifier = Modifier, size: Dp = 15.dp) {
+    Canvas(modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(w * 0.10f, h * 0.10f),
+            size = Size(w * 0.80f, h * 0.80f),
+            cornerRadius = CornerRadius(w * 0.22f),
+            style = stroke
+        )
+        val check = Path().apply {
+            moveTo(w * 0.28f, h * 0.52f)
+            lineTo(w * 0.45f, h * 0.68f)
+            lineTo(w * 0.74f, h * 0.34f)
+        }
+        drawPath(check, color = color, style = stroke)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EditorScreen(
     note: Note?,
     category: String,
     allNotes: List<Note>,
     settings: AppSettings,
+    initialPluginIds: List<String> = emptyList(),
+    installedPlugins: List<PluginMeta> = emptyList(),
+    onSettingsChange: (AppSettings) -> Unit = {},
+    onOpenPlus: () -> Unit = {},
     onStatusBarStyle: (Color, Boolean) -> Unit,
     onAutoSave: (Note) -> Unit,
     onClose: () -> Unit,
@@ -181,9 +227,20 @@ internal fun EditorScreen(
 ) {
     val context = LocalContext.current
     val mediaScope = rememberCoroutineScope()
+    val isPlus = NotesPlusManager.isPlusActive(context)
+
+    LaunchedEffect(Unit) {
+        CustomThemeStore.ensureLoaded(context)
+    }
+
     var title by remember(note?.id) { mutableStateOf(note?.title.orEmpty()) }
     var body by remember(note?.id) { mutableStateOf(note?.body.orEmpty()) }
     var themeId by remember(note?.id) { mutableStateOf(note?.themeId.orEmpty()) }
+    var isLocked by remember(note?.id) { mutableStateOf(note?.isLocked ?: false) }
+
+    val effectiveAnimateThemes = settings.animateNoteThemes && NotesPlusManager.canUseAnimatedThemes(context)
+    val effectiveKeyboardAnim = settings.keyboardToNoteAnimation && NotesPlusManager.canUseKeyboardAnimation(context)
+
     val reminderTimes = remember(note?.id) {
         mutableStateListOf<Long>().apply {
             addAll((note?.reminders.orEmpty() + listOfNotNull(note?.reminderAt?.takeIf { it > 0L })).distinct().sorted())
@@ -197,6 +254,22 @@ internal fun EditorScreen(
             }
         }
     }
+    val checklistList = remember(note?.id) {
+        mutableStateListOf<NoteChecklistItem>().apply { addAll(note?.checklist.orEmpty()) }
+    }
+    val attachedPluginIds = remember(note?.id, initialPluginIds) {
+        mutableStateListOf<String>().apply {
+            val base = if (note != null) note.pluginIds else initialPluginIds
+            addAll(base.distinct())
+        }
+    }
+    val enabledInstalledPlugins = remember(installedPlugins) {
+        installedPlugins.filter { it.enabled }
+    }
+    val attachedPluginMetas = remember(attachedPluginIds.toList(), installedPlugins) {
+        attachedPluginIds.mapNotNull { id -> installedPlugins.firstOrNull { it.id == id } }
+    }
+
     val plainTextBody = remember(body) { RichTextDocument.plainText(body) }
     val bodyHasContent = remember(plainTextBody) { plainTextBody.isNotBlank() }
     val wordCount = remember(plainTextBody) {
@@ -205,9 +278,15 @@ internal fun EditorScreen(
     var selectedAi by remember(note?.id) { mutableStateOf(normalizeAiAssistant(note?.aiAssistant ?: "Без ИИ")) }
     var aiInstruction by remember(note?.id) { mutableStateOf(note?.aiInstruction.orEmpty()) }
     val richState = remember(note?.id) { RichEditorState() }
-    var showThemePicker by remember { mutableStateOf(false) }
+    var showThemeHub by remember { mutableStateOf(false) }
     var showFormatBar by remember { mutableStateOf(false) }
-    var previewPhotoPath by remember { mutableStateOf<String?>(null) }
+    var showAiSheet by remember { mutableStateOf(false) }
+    var previewPhotoIndex by remember { mutableStateOf<Int?>(null) }
+    var showPhotoSourceDialog by remember { mutableStateOf(false) }
+    var showPluginPickerDialog by remember { mutableStateOf(false) }
+    var fullscreenPluginMeta by remember { mutableStateOf<PluginMeta?>(null) }
+    var showPinCreateDialog by remember { mutableStateOf(false) }
+    var plusGateInfo by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     val keyboardAnimController = remember(note?.id) { KeyboardToNoteController() }
     var titleCoords by remember(note?.id) { mutableStateOf<LayoutCoordinates?>(null) }
@@ -223,26 +302,41 @@ internal fun EditorScreen(
             imeBottomPx > 80 || (rootHeight > 0 && viewImeHeight > rootHeight * 0.15f)
     }
 
-    val activeTheme = remember(themeId) { NoteThemes.find(themeId) }
+    val activeTheme = remember(themeId, CustomThemeStore.revision) { NoteThemes.find(themeId) }
     val defaultBg = MaterialTheme.colorScheme.background
+    val defaultSurface = MaterialTheme.colorScheme.surface
     val editorTextColor = activeTheme?.textColor ?: MaterialTheme.colorScheme.onBackground
     val editorMutedColor = activeTheme?.mutedColor ?: MaterialTheme.colorScheme.onSurfaceVariant
     val editorAccentColor = activeTheme?.accentColor ?: MaterialTheme.colorScheme.primary
     val subtleSurfaceColor = when {
-        activeTheme == null -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f)
-        activeTheme.isDark -> Color.Black.copy(alpha = 0.26f)
-        else -> Color.White.copy(alpha = 0.68f)
+        activeTheme == null -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f)
+        activeTheme.isDark -> Color.Black.copy(alpha = 0.36f)
+        else -> Color.White.copy(alpha = 0.80f)
     }
     val subtleCardBorder = when {
         activeTheme == null -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-        activeTheme.isDark -> Color.White.copy(alpha = 0.14f)
-        else -> Color.Black.copy(alpha = 0.08f)
+        activeTheme.isDark -> Color.White.copy(alpha = 0.15f)
+        else -> Color.Black.copy(alpha = 0.09f)
     }
 
-    LaunchedEffect(activeTheme, defaultBg) {
-        val barColor = activeTheme?.surfaceTint ?: defaultBg
-        val darkBar = activeTheme?.isDark ?: (contrastColor(defaultBg) == Color.White)
-        onStatusBarStyle(barColor, darkBar)
+    LaunchedEffect(
+        activeTheme, defaultBg, defaultSurface, showThemeHub,
+        settings.appBackgroundTheme, settings.headerColor, settings.accent
+    ) {
+        if (showThemeHub) {
+            val appBg = NoteThemes.find(settings.appBackgroundTheme)
+            val hubAccent = appBg?.accentColor ?: accentColor(settings.accent)
+            val hubHeader = if (appBg != null) {
+                mixColors(appBg.surfaceTint, hubAccent, 0.14f)
+            } else {
+                roleColor(settings.headerColor, mixColors(defaultSurface, hubAccent, 0.14f))
+            }
+            onStatusBarStyle(hubHeader, contrastColor(hubHeader) == Color.White)
+        } else {
+            val barColor = activeTheme?.surfaceTint ?: defaultBg
+            val darkBar = activeTheme?.isDark ?: (contrastColor(defaultBg) == Color.White)
+            onStatusBarStyle(barColor, darkBar)
+        }
     }
 
     val exactAlarmSettingsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -280,19 +374,19 @@ internal fun EditorScreen(
     }
     val tableList = remember(note?.id) { mutableStateListOf<NoteTable>().apply { addAll(note?.tables.orEmpty()) } }
     var showTableSizeDialog by remember { mutableStateOf(false) }
-    var tableRowCount by remember { mutableStateOf(3) }
-    var tableColumnCount by remember { mutableStateOf(3) }
     val history = remember(note?.id) { mutableStateListOf(DraftSnapshot(title, body)) }
     var historyIndex by remember(note?.id) { mutableStateOf(0) }
     var showExitDialog by remember { mutableStateOf(false) }
     var showInsertMenu by remember { mutableStateOf(false) }
-    var showShareMenu by remember { mutableStateOf(false) }
+    var showShareDialog by remember { mutableStateOf(false) }
+    var appPickerRequest by remember { mutableStateOf<AppPickerRequest?>(null) }
+    var shareTargetApps by remember { mutableStateOf<List<ShareTargetApp>>(emptyList()) }
+    var pendingAiShare by remember { mutableStateOf<Triple<String, String, List<File>>?>(null) }
     var showLinkDialog by remember { mutableStateOf(false) }
     var showAttachNoteDialog by remember { mutableStateOf(false) }
-    var linkLabel by remember { mutableStateOf("") }
-    var linkAddress by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var showReminderPicker by remember { mutableStateOf(false) }
+    var pendingCameraFile by remember { mutableStateOf<File?>(null) }
 
     var historyJob by remember(note?.id) { mutableStateOf<Job?>(null) }
     fun record(nextTitle: String = title, nextBody: String = body) {
@@ -310,6 +404,9 @@ internal fun EditorScreen(
 
     val draftId = remember(note?.id) { note?.id ?: UUID.randomUUID().toString() }
     var lastSavedSnapshot by remember(note?.id) { mutableStateOf(note) }
+    val otherLockedCount = remember(allNotes, draftId) {
+        allNotes.count { !it.isDeleted && it.id != draftId && it.isLocked }
+    }
 
     fun currentDraft(): Note {
         val now = System.currentTimeMillis()
@@ -325,11 +422,14 @@ internal fun EditorScreen(
             createdAt = lastSavedSnapshot?.createdAt ?: note?.createdAt ?: now,
             isFavorite = lastSavedSnapshot?.isFavorite ?: note?.isFavorite ?: false,
             isDeleted = lastSavedSnapshot?.isDeleted ?: note?.isDeleted ?: false,
+            isLocked = isLocked,
             photoPaths = photoPaths.toList(),
             attachmentPaths = attachmentPaths.toList(),
             photoIds = photoIds.toList(),
             attachmentIds = attachmentIds.toList(),
             tables = tableList.toList(),
+            checklist = checklistList.toList(),
+            pluginIds = attachedPluginIds.toList(),
             aiAssistant = selectedAi,
             aiInstruction = aiInstruction.trim(),
             themeId = themeId
@@ -340,6 +440,33 @@ internal fun EditorScreen(
         val saved = currentDraft()
         lastSavedSnapshot = saved
         onAutoSave(saved)
+    }
+
+    fun toggleNoteLock() {
+        if (isLocked) {
+            isLocked = false
+            Toast.makeText(context, "Защита ПИН-кодом снята", Toast.LENGTH_SHORT).show()
+            if (settings.autoSave) commitAutoSave()
+            return
+        }
+        if (!NotesPlusManager.canLockMoreNotes(context, otherLockedCount)) {
+            plusGateInfo = "Безлимит ПИН-заметок" to
+                    "В бесплатной версии можно защитить ПИН-кодом до ${NotesPlusConfig.FREE_LOCKED_NOTES_LIMIT} заметок. В «Заметки +» можно закрывать под замок сколько угодно заметок."
+            return
+        }
+        if (settings.notesPinCode.length != 4) {
+            showPinCreateDialog = true
+        } else {
+            isLocked = true
+            val left = NotesPlusManager.remainingFreeLockedSlots(context, otherLockedCount + 1)
+            val msg = if (isPlus) {
+                "Заметка защищена ПИН-кодом"
+            } else {
+                "Заметка защищена (осталось бесплатных замков: $left)"
+            }
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            if (settings.autoSave) commitAutoSave()
+        }
     }
 
     fun setTitle(value: String) {
@@ -358,9 +485,19 @@ internal fun EditorScreen(
         setBody(RichTextDocument.appendText(body, prefix + value))
     }
 
-    LaunchedEffect(title, body, settings.autoSave) {
-        if (settings.autoSave && (title.isNotBlank() || bodyHasContent || reminderTimes.isNotEmpty() || tableList.isNotEmpty())) {
-            delay(700)
+    val canSave = title.isNotBlank() || bodyHasContent || reminderTimes.isNotEmpty() ||
+            photoPaths.isNotEmpty() || attachmentPaths.isNotEmpty() ||
+            tableList.isNotEmpty() || checklistList.isNotEmpty() ||
+            attachedPluginIds.isNotEmpty() || aiInstruction.isNotBlank() || isLocked
+
+    LaunchedEffect(
+        title, body, themeId, isLocked, selectedAi, aiInstruction,
+        reminderTimes.size, tableList.size, checklistList.toList(),
+        attachedPluginIds.toList(), photoPaths.size, attachmentPaths.size,
+        settings.autoSave
+    ) {
+        if (settings.autoSave && (canSave || lastSavedSnapshot != null)) {
+            delay(550)
             commitAutoSave()
         }
     }
@@ -370,6 +507,65 @@ internal fun EditorScreen(
         val saved = currentDraft()
         lastSavedSnapshot = saved
         onSave(saved)
+    }
+
+    fun sendToAi(assistant: String) {
+        if (assistant == "Без ИИ") return
+        mediaScope.launch {
+            runCatching {
+                val photoFiles = photoPaths.map(::File).filter { it.isFile }
+                val prompt = buildAiPrompt(
+                    title = title.trim(),
+                    body = plainTextBody,
+                    tables = tableList.toList(),
+                    instruction = aiInstruction,
+                    checklist = checklistList.toList(),
+                    tablesAttachedAsFile = false
+                )
+                // Всегда дублируем в буфер обмена — при передаче с фото многие приложения отбрасывают EXTRA_TEXT
+                copyToClipboard(context, "Запрос для $assistant", prompt)
+                if (settings.aiTransfer == "Копировать запрос") {
+                    Toast.makeText(context, "Запрос для $assistant скопирован", Toast.LENGTH_SHORT).show()
+                } else {
+                    val launched = openAiAppDirectly(
+                        context = context,
+                        assistant = assistant,
+                        prompt = prompt,
+                        title = title.trim(),
+                        attachments = photoFiles
+                    )
+                    if (!launched) {
+                        pendingAiShare = Triple(assistant, prompt, photoFiles)
+                    } else if (photoFiles.isNotEmpty()) {
+                        Toast.makeText(context, "Текст также скопирован в буфер", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }.onFailure {
+                Toast.makeText(context, "Не удалось открыть $assistant — текст скопирован", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    fun openAppPickerForExport(format: NoteExportFormat) {
+        mediaScope.launch {
+            shareTargetApps = queryShareTargetApps(context, format.mimeType)
+            appPickerRequest = AppPickerRequest.ExportFile(format)
+        }
+    }
+
+    fun openAppPickerForAi(assistant: String, prompt: String, attachments: List<File>) {
+        mediaScope.launch {
+            val mime = if (attachments.isEmpty()) "text/plain" else "image/*"
+            shareTargetApps = queryShareTargetApps(context, mime, multipleAttachments = attachments.size > 1)
+            appPickerRequest = AppPickerRequest.AiPrompt(assistant, prompt, attachments)
+        }
+    }
+
+    fun openAppPickerForPhoto(path: String) {
+        mediaScope.launch {
+            shareTargetApps = queryShareTargetApps(context, "image/*")
+            appPickerRequest = AppPickerRequest.PhotoFile(path)
+        }
     }
 
     val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -397,13 +593,83 @@ internal fun EditorScreen(
             if (copied != null) {
                 photoPaths.add(copied.absolutePath)
                 photoIds.add("")
-                if (settings.autoSave) commitAutoSave()
+                commitAutoSave()
+                flushNotesWrites()
             } else {
                 val detail = result.exceptionOrNull()?.localizedMessage?.takeIf { it.isNotBlank() }?.take(140)
                 message = if (detail == null) "Не удалось добавить фотографию." else "Не удалось прочитать фотографию: $detail"
             }
         }
     }
+    val imageDocumentLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) mediaScope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { copyUriToPrivateFile(context, uri, "note_photos") } }
+            val copied = result.getOrNull()
+            if (copied != null) {
+                photoPaths.add(copied.absolutePath)
+                photoIds.add("")
+                commitAutoSave()
+                flushNotesWrites()
+            } else {
+                message = "Не удалось добавить выбранное изображение."
+            }
+        }
+    }
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        val temp = pendingCameraFile
+        pendingCameraFile = null
+        if (success && temp != null && temp.isFile) {
+            mediaScope.launch {
+                val saved = withContext(Dispatchers.IO) { runCatching { persistCameraTempFile(context, temp) }.getOrNull() }
+                if (saved != null) {
+                    photoPaths.add(saved.absolutePath)
+                    photoIds.add("")
+                    commitAutoSave()
+                    flushNotesWrites()
+                } else {
+                    message = "Не удалось сохранить снимок с камеры."
+                }
+            }
+        } else {
+            runCatching { temp?.delete() }
+        }
+    }
+    fun startCameraCapture() {
+        runCatching {
+            val (tempFile, uri) = createTempCameraFile(context)
+            pendingCameraFile = tempFile
+            cameraLauncher.launch(uri)
+        }.onFailure {
+            pendingCameraFile = null
+            message = "Камера недоступна или нет разрешения на камеру."
+        }
+    }
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startCameraCapture() else message = "Для снимка нужно разрешение на камеру."
+    }
+    fun launchCameraWithSafeCheck() {
+        val declaresCameraPermission = runCatching {
+            val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageInfo(
+                    context.packageName,
+                    PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong())
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+            }
+            pkgInfo.requestedPermissions?.contains(Manifest.permission.CAMERA) == true
+        }.getOrDefault(false)
+
+        if (declaresCameraPermission &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED
+        ) {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        } else {
+            startCameraCapture()
+        }
+    }
+
     val documentLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) mediaScope.launch {
             val result = withContext(Dispatchers.IO) { runCatching { copyUriToPrivateFile(context, uri, "note_files") } }
@@ -411,7 +677,8 @@ internal fun EditorScreen(
             if (copied != null) {
                 attachmentPaths.add(copied.absolutePath)
                 attachmentIds.add("")
-                if (settings.autoSave) commitAutoSave()
+                commitAutoSave()
+                flushNotesWrites()
             } else {
                 val detail = result.exceptionOrNull()?.localizedMessage?.takeIf { it.isNotBlank() }?.take(140)
                 message = if (detail == null) "Не удалось добавить вложение." else "Не удалось прочитать файл: $detail"
@@ -423,52 +690,67 @@ internal fun EditorScreen(
         val baseline = lastSavedSnapshot
         if (title.trim() != baseline?.title.orEmpty() || RichTextDocument.canonical(body) != RichTextDocument.canonical(baseline?.body.orEmpty())) return true
         if (themeId != baseline?.themeId.orEmpty()) return true
+        if (isLocked != (baseline?.isLocked ?: false)) return true
         val baseReminders = (baseline?.reminders.orEmpty() + listOfNotNull(baseline?.reminderAt?.takeIf { it > 0L })).distinct().sorted()
         if (reminderTimes.toList() != baseReminders || reminderTypes.toMap() != baseline?.reminderTypes.orEmpty()) return true
         val baseAi = normalizeAiAssistant(baseline?.aiAssistant ?: "Без ИИ")
         if (selectedAi != baseAi || aiInstruction.trim() != baseline?.aiInstruction.orEmpty()) return true
         if (photoPaths.toList() != baseline?.photoPaths.orEmpty() || attachmentPaths.toList() != baseline?.attachmentPaths.orEmpty()) return true
         if (tableList.toList() != baseline?.tables.orEmpty()) return true
+        if (checklistList.toList() != baseline?.checklist.orEmpty()) return true
+        if (attachedPluginIds.toList() != baseline?.pluginIds.orEmpty()) return true
         return false
     }
 
     fun requestExit() {
-        if (showThemePicker) {
-            showThemePicker = false
+        if (showThemeHub) {
+            showThemeHub = false
+            return
+        }
+        if (fullscreenPluginMeta != null) {
+            fullscreenPluginMeta = null
+            return
+        }
+        if (showAiSheet) {
+            showAiSheet = false
+            return
+        }
+        if (settings.autoSave) {
+            historyJob?.cancel()
+            if (canSave || lastSavedSnapshot != null) saveDraft() else onClose()
             return
         }
         if (!hasUnsavedChanges()) onClose() else showExitDialog = true
     }
     BackHandler { requestExit() }
 
-    val canSave = title.isNotBlank() || bodyHasContent || reminderTimes.isNotEmpty() || photoPaths.isNotEmpty() || attachmentPaths.isNotEmpty() || tableList.isNotEmpty() || aiInstruction.isNotBlank()
     val topActionBg = when {
         activeTheme == null -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
-        activeTheme.isDark -> Color.Black.copy(alpha = 0.28f)
-        else -> Color.White.copy(alpha = 0.72f)
+        activeTheme.isDark -> Color.Black.copy(alpha = 0.34f)
+        else -> Color.White.copy(alpha = 0.80f)
     }
     val topActionBorder = when {
         activeTheme == null -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
         activeTheme.isDark -> Color.White.copy(alpha = 0.16f)
-        else -> Color.Black.copy(alpha = 0.08f)
+        else -> Color.Black.copy(alpha = 0.09f)
     }
     val saveBtnColor by animateColorAsState(
         targetValue = if (canSave) editorAccentColor else topActionBg,
-        animationSpec = tween(220),
+        animationSpec = tween(240, easing = SmoothEaseOut),
         label = "editor-save-bg"
     )
     val saveBtnScale by animateFloatAsState(
         targetValue = if (canSave) 1.02f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
         label = "editor-save-scale"
     )
 
     val customTableHex = if (settings.appBackgroundTheme.isBlank()) settings.tableColor else ""
+    val hasUndoOrRedo = historyIndex > 0 || historyIndex < history.lastIndex
 
     Box(
         Modifier
             .fillMaxSize()
-            .imePadding()
             .onGloballyPositioned { coords ->
                 keyboardAnimController.updateOverlayCoordinates(coords)
             }
@@ -476,28 +758,53 @@ internal fun EditorScreen(
         NoteThemeCanvas(
             themeId = themeId,
             modifier = Modifier.matchParentSize(),
-            animated = settings.animateNoteThemes
+            animated = effectiveAnimateThemes
         )
         if (activeTheme != null) {
+            val isCustomTheme = activeTheme.id.startsWith("custom:")
             Box(
                 Modifier
                     .matchParentSize()
                     .background(
                         Brush.verticalGradient(
                             listOf(
-                                activeTheme.surfaceTint.copy(alpha = if (activeTheme.isDark) 0.16f else 0.18f),
-                                activeTheme.surfaceTint.copy(alpha = if (activeTheme.isDark) 0.24f else 0.26f),
-                                activeTheme.surfaceTint.copy(alpha = if (activeTheme.isDark) 0.14f else 0.14f)
+                                activeTheme.surfaceTint.copy(
+                                    alpha = when {
+                                        isCustomTheme && activeTheme.isDark -> 0.50f
+                                        isCustomTheme -> 0.56f
+                                        activeTheme.isDark -> 0.34f
+                                        else -> 0.36f
+                                    }
+                                ),
+                                activeTheme.surfaceTint.copy(
+                                    alpha = when {
+                                        isCustomTheme -> 0.42f
+                                        activeTheme.isDark -> 0.26f
+                                        else -> 0.30f
+                                    }
+                                ),
+                                activeTheme.surfaceTint.copy(
+                                    alpha = when {
+                                        isCustomTheme -> 0.36f
+                                        activeTheme.isDark -> 0.18f
+                                        else -> 0.20f
+                                    }
+                                )
                             )
                         )
                     )
             )
         }
 
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding()
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .statusBarsPadding()
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -506,124 +813,137 @@ internal fun EditorScreen(
                     shape = CircleShape,
                     color = topActionBg,
                     border = BorderStroke(1.dp, topActionBorder),
-                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { requestExit() }
+                    modifier = Modifier.size(38.dp).clip(CircleShape).clickable { requestExit() }
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.ArrowBack, contentDescription = "Назад", tint = editorTextColor, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Filled.ArrowBack, contentDescription = "Назад", tint = editorTextColor, modifier = Modifier.size(19.dp))
                     }
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = topActionBg,
-                        border = BorderStroke(1.dp, topActionBorder)
+                    AnimatedVisibility(
+                        visible = hasUndoOrRedo,
+                        enter = fadeIn(tween(180)) + scaleIn(initialScale = 0.9f),
+                        exit = fadeOut(tween(150)) + scaleOut(targetScale = 0.9f)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(
-                                onClick = {
-                                    historyJob?.cancel()
-                                    val current = DraftSnapshot(title, body)
-                                    if (history.getOrNull(historyIndex) != current) {
-                                        while (history.lastIndex > historyIndex) history.removeAt(history.lastIndex)
-                                        history.add(current)
-                                        historyIndex = history.lastIndex
-                                    }
-                                    if (historyIndex > 0) {
-                                        historyIndex--
-                                        val snapshot = history[historyIndex]
-                                        title = snapshot.title
-                                        body = snapshot.body
-                                    }
-                                },
-                                enabled = historyIndex > 0,
-                                modifier = Modifier.size(38.dp)
-                            ) {
-                                NoteVectorIcon(
-                                    "undo",
-                                    color = if (historyIndex > 0) editorTextColor else editorMutedColor.copy(alpha = 0.35f),
-                                    size = 18.dp
-                                )
-                            }
-                            IconButton(
-                                onClick = {
-                                    if (historyIndex < history.lastIndex) {
-                                        historyIndex++
-                                        val snapshot = history[historyIndex]
-                                        title = snapshot.title
-                                        body = snapshot.body
-                                    }
-                                },
-                                enabled = historyIndex < history.lastIndex,
-                                modifier = Modifier.size(38.dp)
-                            ) {
-                                NoteVectorIcon(
-                                    "redo",
-                                    color = if (historyIndex < history.lastIndex) editorTextColor else editorMutedColor.copy(alpha = 0.35f),
-                                    size = 18.dp
-                                )
+                        Surface(
+                            shape = RoundedCornerShape(13.dp),
+                            color = topActionBg,
+                            border = BorderStroke(1.dp, topActionBorder)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = {
+                                        historyJob?.cancel()
+                                        val current = DraftSnapshot(title, body)
+                                        if (history.getOrNull(historyIndex) != current) {
+                                            while (history.lastIndex > historyIndex) history.removeAt(history.lastIndex)
+                                            history.add(current)
+                                            historyIndex = history.lastIndex
+                                        }
+                                        if (historyIndex > 0) {
+                                            historyIndex--
+                                            val snapshot = history[historyIndex]
+                                            title = snapshot.title
+                                            body = snapshot.body
+                                        }
+                                    },
+                                    enabled = historyIndex > 0,
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    NoteVectorIcon(
+                                        "undo",
+                                        color = if (historyIndex > 0) editorTextColor else editorMutedColor.copy(alpha = 0.35f),
+                                        size = 16.dp
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        if (historyIndex < history.lastIndex) {
+                                            historyIndex++
+                                            val snapshot = history[historyIndex]
+                                            title = snapshot.title
+                                            body = snapshot.body
+                                        }
+                                    },
+                                    enabled = historyIndex < history.lastIndex,
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    NoteVectorIcon(
+                                        "redo",
+                                        color = if (historyIndex < history.lastIndex) editorTextColor else editorMutedColor.copy(alpha = 0.35f),
+                                        size = 16.dp
+                                    )
+                                }
                             }
                         }
                     }
 
                     Surface(
                         shape = CircleShape,
-                        color = if (showThemePicker) editorAccentColor.copy(alpha = 0.25f) else topActionBg,
-                        border = BorderStroke(1.dp, if (showThemePicker) editorAccentColor else topActionBorder),
-                        modifier = Modifier.size(40.dp).clip(CircleShape).clickable { showThemePicker = !showThemePicker }
+                        color = if (isLocked) NotesPlusGold.copy(alpha = 0.25f) else topActionBg,
+                        border = BorderStroke(1.dp, if (isLocked) NotesPlusGold else topActionBorder),
+                        modifier = Modifier.size(36.dp).clip(CircleShape).clickable { toggleNoteLock() }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            ThemeShirtIcon(color = if (showThemePicker) editorAccentColor else editorTextColor)
-                        }
-                    }
-
-                    Box {
-                        val shareEnabled = title.isNotBlank() || bodyHasContent || tableList.isNotEmpty() || photoPaths.isNotEmpty() || attachmentPaths.isNotEmpty()
-                        Surface(
-                            shape = CircleShape,
-                            color = topActionBg,
-                            border = BorderStroke(1.dp, topActionBorder),
-                            modifier = Modifier.size(40.dp).clip(CircleShape).clickable(enabled = shareEnabled) { showShareMenu = true }
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                NoteVectorIcon(
-                                    "share",
-                                    color = if (shareEnabled) editorTextColor else editorMutedColor.copy(alpha = 0.35f),
-                                    size = 18.dp
-                                )
-                            }
-                        }
-                        DropdownMenu(expanded = showShareMenu, onDismissRequest = { showShareMenu = false }) {
-                            DropdownMenuItem(text = { Text("PDF") }, onClick = { showShareMenu = false; shareNoteAsPdf(context, mediaScope, currentDraft()) })
-                            DropdownMenuItem(text = { Text("Markdown (.md)") }, onClick = { showShareMenu = false; shareNoteAsMarkdown(context, currentDraft()) })
-                            DropdownMenuItem(text = { Text("Текст (.txt)") }, onClick = { showShareMenu = false; shareNoteAsTextFile(context, currentDraft()) })
-                            DropdownMenuItem(text = { Text("HTML") }, onClick = { showShareMenu = false; shareNoteAsHtml(context, mediaScope, currentDraft()) })
-                            DropdownMenuItem(text = { Text("XML") }, onClick = { showShareMenu = false; shareNoteAsXml(context, currentDraft()) })
+                            Icon(
+                                Icons.Filled.Lock,
+                                contentDescription = if (isLocked) "Снять ПИН-замок" else "Защитить ПИН-кодом",
+                                tint = if (isLocked) NotesPlusGold else editorTextColor,
+                                modifier = Modifier.size(17.dp)
+                            )
                         }
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = CircleShape,
+                        color = if (themeId.isNotBlank()) editorAccentColor.copy(alpha = 0.22f) else topActionBg,
+                        border = BorderStroke(1.dp, if (themeId.isNotBlank()) editorAccentColor else topActionBorder),
+                        modifier = Modifier.size(36.dp).clip(CircleShape).clickable { showThemeHub = true }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            ThemeShirtIcon(color = if (themeId.isNotBlank()) editorAccentColor else editorTextColor)
+                        }
+                    }
+
+                    val shareEnabled = title.isNotBlank() || bodyHasContent || checklistList.isNotEmpty() || tableList.isNotEmpty() || photoPaths.isNotEmpty() || attachmentPaths.isNotEmpty()
+                    Surface(
+                        shape = CircleShape,
+                        color = topActionBg,
+                        border = BorderStroke(1.dp, topActionBorder),
+                        modifier = Modifier.size(36.dp).clip(CircleShape).clickable(enabled = shareEnabled) { showShareDialog = true }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            NoteVectorIcon(
+                                "share",
+                                color = if (shareEnabled) editorTextColor else editorMutedColor.copy(alpha = 0.35f),
+                                size = 17.dp
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(13.dp),
                         color = saveBtnColor,
                         border = BorderStroke(1.dp, if (canSave) editorAccentColor else topActionBorder),
                         modifier = Modifier
-                            .height(40.dp)
+                            .height(36.dp)
                             .graphicsLayer { scaleX = saveBtnScale; scaleY = saveBtnScale }
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(13.dp))
                             .clickable(enabled = canSave) { saveDraft() }
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 13.dp),
+                            modifier = Modifier.padding(horizontal = 11.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
                                 Icons.Filled.Check,
                                 contentDescription = "Сохранить",
                                 tint = if (canSave) contrastColor(editorAccentColor) else editorMutedColor.copy(alpha = 0.35f),
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 "Готово",
@@ -662,9 +982,34 @@ internal fun EditorScreen(
                             fontWeight = FontWeight.SemiBold
                         )
                     }
+                    AnimatedVisibility(
+                        visible = isLocked,
+                        enter = scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy)) + fadeIn(tween(180)),
+                        exit = scaleOut(tween(150)) + fadeOut(tween(150))
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = NotesPlusGold.copy(alpha = 0.18f),
+                            border = BorderStroke(1.dp, NotesPlusGold.copy(alpha = 0.45f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(Icons.Filled.Lock, contentDescription = null, tint = NotesPlusGold, modifier = Modifier.size(11.dp))
+                                Text(
+                                    "ПИН",
+                                    color = NotesPlusGold,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
                     Text(
                         text = "${formatDate(note?.updatedAt ?: System.currentTimeMillis())} · $wordCount сл. · ${plainTextBody.length} симв.",
-                        color = editorMutedColor.copy(alpha = 0.88f),
+                        color = editorMutedColor.copy(alpha = 0.90f),
                         fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -674,7 +1019,7 @@ internal fun EditorScreen(
                 BasicTextField(
                     value = title,
                     onValueChange = { next ->
-                        if (settings.keyboardToNoteAnimation) {
+                        if (effectiveKeyboardAnim) {
                             detectInsertedRun(title, next)?.let { pendingTitleInsert = it }
                         }
                         setTitle(next)
@@ -694,7 +1039,7 @@ internal fun EditorScreen(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     onTextLayout = { result ->
                         val pending = pendingTitleInsert
-                        if (pending != null && settings.keyboardToNoteAnimation) {
+                        if (pending != null && effectiveKeyboardAnim) {
                             pendingTitleInsert = null
                             val (insIdx, added) = pending
                             val coords = titleCoords
@@ -731,12 +1076,12 @@ internal fun EditorScreen(
                     value = body,
                     onValueChange = { setBody(it) },
                     label = "",
-                    editorHeight = 270.dp,
+                    editorHeight = if (attachedPluginMetas.isNotEmpty() || checklistList.isNotEmpty()) 170.dp else 290.dp,
                     seamless = true,
                     state = richState,
                     textColor = editorTextColor,
                     hintColor = editorMutedColor.copy(alpha = 0.52f),
-                    onCharacterTyped = if (settings.keyboardToNoteAnimation) {
+                    onCharacterTyped = if (effectiveKeyboardAnim) {
                         { inserted, targetInWindow ->
                             keyboardAnimController.emitText(
                                 inserted = inserted,
@@ -747,6 +1092,42 @@ internal fun EditorScreen(
                         }
                     } else null
                 )
+
+                AnimatedVisibility(
+                    visible = attachedPluginMetas.isNotEmpty(),
+                    enter = expandVertically(tween(240, easing = SmoothEaseOut)) + fadeIn(tween(200)),
+                    exit = shrinkVertically(tween(180)) + fadeOut(tween(140))
+                ) {
+                    EmbeddedNotePluginsPanel(
+                        noteId = draftId,
+                        pluginMetas = attachedPluginMetas,
+                        themeId = themeId,
+                        settings = settings,
+                        onAddMore = { showPluginPickerDialog = true },
+                        onRemovePlugin = { pid ->
+                            attachedPluginIds.remove(pid)
+                            if (settings.autoSave) commitAutoSave()
+                        },
+                        onOpenFullscreen = { meta ->
+                            fullscreenPluginMeta = meta
+                        }
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = checklistList.isNotEmpty(),
+                    enter = expandVertically(tween(240, easing = SmoothEaseOut)) + fadeIn(tween(200)),
+                    exit = shrinkVertically(tween(180)) + fadeOut(tween(140))
+                ) {
+                    NoteChecklistSection(
+                        items = checklistList,
+                        textColor = editorTextColor,
+                        mutedColor = editorMutedColor,
+                        accentColor = editorAccentColor,
+                        cardBg = subtleSurfaceColor,
+                        borderColor = subtleCardBorder
+                    )
+                }
 
                 tableList.toList().forEachIndexed { tableIndex, table ->
                     NoteTableEditor(
@@ -767,33 +1148,42 @@ internal fun EditorScreen(
 
                 AnimatedVisibility(
                     visible = photoPaths.isNotEmpty(),
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut()
+                    enter = expandVertically(tween(260, easing = SmoothEaseOut)) + fadeIn(tween(220)),
+                    exit = shrinkVertically(tween(190)) + fadeOut(tween(150))
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        photoPaths.toList().forEachIndexed { index, path ->
-                            PhotoAttachment(
-                                path = path,
-                                onOpen = { previewPhotoPath = path },
-                                onRemove = {
-                                    if (index in photoPaths.indices) {
-                                        photoPaths.removeAt(index)
-                                        if (index < photoIds.size) photoIds.removeAt(index)
-                                        if (settings.autoSave) commitAutoSave()
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            "Фотографии (${photoPaths.size})",
+                            color = editorMutedColor,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            photoPaths.toList().forEachIndexed { index, path ->
+                                PhotoAttachment(
+                                    path = path,
+                                    accentColor = editorAccentColor,
+                                    onOpen = { previewPhotoIndex = index },
+                                    onRemove = {
+                                        if (index in photoPaths.indices) {
+                                            photoPaths.removeAt(index)
+                                            if (index < photoIds.size) photoIds.removeAt(index)
+                                            if (settings.autoSave) commitAutoSave()
+                                        }
                                     }
-                                }
-                            )
+                                )
+                            }
                         }
                     }
                 }
 
                 AnimatedVisibility(
                     visible = attachmentPaths.isNotEmpty(),
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut()
+                    enter = expandVertically(tween(260, easing = SmoothEaseOut)) + fadeIn(tween(220)),
+                    exit = shrinkVertically(tween(190)) + fadeOut(tween(150))
                 ) {
                     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         attachmentPaths.toList().forEachIndexed { index, path ->
@@ -834,226 +1224,135 @@ internal fun EditorScreen(
                     Text(message.orEmpty(), color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                 }
 
-                HorizontalDivider(color = editorMutedColor.copy(alpha = 0.22f))
+                HorizontalDivider(color = editorMutedColor.copy(alpha = 0.18f))
 
-                Surface(
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    color = subtleSurfaceColor,
-                    border = BorderStroke(1.dp, subtleCardBorder),
-                    shape = RoundedCornerShape(18.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            NoteVectorIcon("bell", editorAccentColor, size = 18.dp)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Напоминания", modifier = Modifier.weight(1f), color = editorTextColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            TextButton(onClick = { showReminderPicker = true }, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                                Text("+ Добавить", color = editorAccentColor, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                        reminderTimes.forEach { time ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(formatReminderDate(time), color = editorTextColor, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                    Text(reminderTypes[time] ?: "Уведомление и будильник", color = editorMutedColor, fontSize = 11.sp)
-                                }
-                                TextButton(onClick = {
-                                    NoteReminderScheduler.cancel(context, draftId, time)
-                                    reminderTimes.remove(time)
-                                    reminderTypes.remove(time)
-                                    if (settings.autoSave) commitAutoSave()
-                                }) { Text("Убрать", color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-                            }
-                        }
-                    }
-                }
-
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = subtleSurfaceColor,
-                    border = BorderStroke(1.dp, subtleCardBorder),
-                    shape = RoundedCornerShape(18.dp)
-                ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        var aiMenu by remember { mutableStateOf(false) }
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                AiAssistantIcon(selectedAi, size = 20.dp, mutedTint = editorMutedColor)
-                                Text("Помощник ИИ", color = editorTextColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                            Box {
-                                Surface(
-                                    shape = RoundedCornerShape(11.dp),
-                                    color = editorAccentColor.copy(alpha = 0.16f),
-                                    modifier = Modifier.clip(RoundedCornerShape(11.dp)).clickable { aiMenu = true }
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        AiAssistantIcon(selectedAi, size = 15.dp, mutedTint = editorAccentColor)
-                                        Text(
-                                            "$selectedAi ▾",
-                                            color = editorAccentColor,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    }
-                                }
-                                DropdownMenu(expanded = aiMenu, onDismissRequest = { aiMenu = false }) {
-                                    availableAiAssistants.forEach { option ->
-                                        DropdownMenuItem(
-                                            leadingIcon = { AiAssistantIcon(option, size = 20.dp) },
-                                            text = {
-                                                Text(
-                                                    option,
-                                                    fontWeight = if (option == selectedAi) FontWeight.Bold else FontWeight.Normal
-                                                )
-                                            },
-                                            onClick = { selectedAi = option; aiMenu = false }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (reminderTimes.isNotEmpty()) editorAccentColor.copy(alpha = 0.16f) else subtleSurfaceColor,
+                        border = BorderStroke(
+                            1.dp,
+                            if (reminderTimes.isNotEmpty()) editorAccentColor.copy(alpha = 0.45f) else subtleCardBorder
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { showReminderPicker = true }
+                    ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            availableAiAssistants.forEach { option ->
-                                val isSelected = selectedAi == option
-                                val chipColor by animateColorAsState(
-                                    targetValue = if (isSelected) editorAccentColor.copy(alpha = 0.22f) else editorTextColor.copy(alpha = 0.06f),
-                                    animationSpec = tween(200),
-                                    label = "ai-chip-bg"
+                            NoteVectorIcon("bell", editorAccentColor, size = 16.dp)
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    if (reminderTimes.isEmpty()) "Напоминание" else "Напоминаний: ${reminderTimes.size}",
+                                    color = editorTextColor,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = chipColor,
-                                    border = BorderStroke(
-                                        1.dp,
-                                        if (isSelected) editorAccentColor.copy(alpha = 0.7f) else subtleCardBorder
-                                    ),
-                                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { selectedAi = option }
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        AiAssistantIcon(option, size = 16.dp, mutedTint = editorMutedColor)
-                                        Text(
-                                            option,
-                                            color = if (isSelected) editorTextColor else editorMutedColor,
-                                            fontSize = 12.sp,
-                                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
-                                        )
-                                    }
-                                }
+                                Text(
+                                    if (reminderTimes.isEmpty()) "Добавить будильник"
+                                    else formatReminderDate(reminderTimes.first()),
+                                    color = editorMutedColor,
+                                    fontSize = 10.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
+                    }
 
-                        AnimatedVisibility(
-                            visible = selectedAi != "Без ИИ",
-                            enter = expandVertically(tween(240)) + fadeIn(tween(220)),
-                            exit = shrinkVertically(tween(180)) + fadeOut(tween(140))
+                    val aiChosen = selectedAi != "Без ИИ"
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (aiChosen) editorAccentColor.copy(alpha = 0.16f) else subtleSurfaceColor,
+                        border = BorderStroke(
+                            1.dp,
+                            if (aiChosen) editorAccentColor.copy(alpha = 0.45f) else subtleCardBorder
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { showAiSheet = true }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    listOf("Исправь ошибки", "Сделай короче", "Составь список", "Улучши стиль").forEach { preset ->
-                                        Surface(
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = editorTextColor.copy(alpha = 0.07f),
-                                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
-                                                aiInstruction = if (aiInstruction.isBlank()) preset else "${aiInstruction.trim()}. $preset"
-                                            }
-                                        ) {
-                                            Text(
-                                                preset,
-                                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                                color = editorMutedColor,
-                                                fontSize = 11.sp
-                                            )
-                                        }
-                                    }
-                                }
-                                OutlinedTextField(
-                                    value = aiInstruction,
-                                    onValueChange = { aiInstruction = it },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("Инструкция для $selectedAi", color = editorMutedColor) },
-                                    placeholder = { Text("Например: исправь ошибки и сохрани стиль", color = editorMutedColor.copy(alpha = 0.6f)) },
-                                    minLines = 2,
-                                    maxLines = 4,
-                                    shape = RoundedCornerShape(14.dp),
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedTextColor = editorTextColor,
-                                        unfocusedTextColor = editorTextColor,
-                                        focusedBorderColor = editorAccentColor,
-                                        unfocusedBorderColor = editorMutedColor.copy(alpha = 0.35f)
-                                    )
+                            AiAssistantIcon(selectedAi, size = 18.dp, mutedTint = editorMutedColor)
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    if (aiChosen) selectedAi else "Помощник ИИ",
+                                    color = editorTextColor,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                                Button(
-                                    onClick = {
-                                        shareNoteWithAssistant(
-                                            context = context,
-                                            title = title.trim(),
-                                            body = plainTextBody,
-                                            tables = tableList.toList(),
-                                            assistant = selectedAi,
-                                            instruction = aiInstruction,
-                                            transferMode = settings.aiTransfer
-                                        )
-                                    },
-                                    modifier = Modifier.fillMaxWidth().height(46.dp),
-                                    shape = RoundedCornerShape(14.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = editorAccentColor,
-                                        contentColor = contrastColor(editorAccentColor)
-                                    )
+                                Text(
+                                    if (aiChosen) "Открыть и отправить" else "Выбрать нейросеть",
+                                    color = editorMutedColor,
+                                    fontSize = 10.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = reminderTimes.isNotEmpty(),
+                    enter = expandVertically(tween(200)) + fadeIn(),
+                    exit = shrinkVertically(tween(160)) + fadeOut()
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        reminderTimes.toList().forEach { time ->
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = subtleSurfaceColor,
+                                border = BorderStroke(1.dp, subtleCardBorder)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    AiAssistantIcon(selectedAi, size = 18.dp)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        if (settings.aiTransfer == "Копировать запрос") "Скопировать запрос для $selectedAi"
-                                        else "Отправить в $selectedAi",
-                                        fontWeight = FontWeight.SemiBold
-                                    )
+                                    Column(Modifier.weight(1f)) {
+                                        Text(formatReminderDate(time), color = editorTextColor, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(reminderTypes[time] ?: "Уведомление и будильник", color = editorMutedColor, fontSize = 10.sp)
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            NoteReminderScheduler.cancel(context, draftId, time)
+                                            reminderTimes.remove(time)
+                                            reminderTypes.remove(time)
+                                            if (settings.autoSave) commitAutoSave()
+                                        },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(Icons.Filled.Close, contentDescription = "Убрать", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                                    }
                                 }
                             }
                         }
                     }
                 }
+
                 Spacer(Modifier.height(14.dp))
             }
 
             AnimatedVisibility(
-                visible = showThemePicker,
-                enter = slideInVertically { it } + expandVertically() + fadeIn(),
-                exit = slideOutVertically { it } + shrinkVertically() + fadeOut()
-            ) {
-                NoteThemePickerBar(
-                    selectedId = themeId,
-                    animated = settings.animateNoteThemes,
-                    onSelect = { chosen ->
-                        themeId = chosen
-                        if (settings.autoSave) commitAutoSave()
-                    }
-                )
-            }
-
-            AnimatedVisibility(
                 visible = showFormatBar,
-                enter = slideInVertically { it } + expandVertically() + fadeIn(),
-                exit = slideOutVertically { it } + shrinkVertically() + fadeOut()
+                enter = slideInVertically(tween(280, easing = SmoothEaseOut)) { it / 2 } + expandVertically(tween(280, easing = SmoothEaseOut)) + fadeIn(tween(220)),
+                exit = slideOutVertically(tween(200, easing = SmoothEaseOut)) { it / 2 } + shrinkVertically(tween(200)) + fadeOut(tween(150))
             ) {
                 Surface(
                     color = if (activeTheme?.isDark == false) Color.White.copy(alpha = 0.94f) else MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
@@ -1071,12 +1370,16 @@ internal fun EditorScreen(
             Surface(
                 shape = bottomShape,
                 color = if (activeTheme == null) MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
-                else if (activeTheme.isDark) Color.Black.copy(alpha = 0.42f)
-                else Color.White.copy(alpha = 0.90f),
+                else if (activeTheme.isDark) Color.Black.copy(alpha = 0.44f)
+                else Color.White.copy(alpha = 0.92f),
                 border = BorderStroke(1.dp, editorMutedColor.copy(alpha = 0.16f))
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (imeBottomPx <= 80) Modifier.navigationBarsPadding() else Modifier)
+                        .height(58.dp)
+                        .padding(horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
@@ -1103,9 +1406,7 @@ internal fun EditorScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable {
-                                photoLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                            }
+                            .clickable { showPhotoSourceDialog = true }
                             .padding(horizontal = 12.dp, vertical = 5.dp)
                     ) {
                         NoteVectorIcon("photo", editorTextColor, size = 18.dp)
@@ -1140,57 +1441,503 @@ internal fun EditorScreen(
             }
         }
 
-        if (settings.keyboardToNoteAnimation) {
+        if (effectiveKeyboardAnim) {
             KeyboardToNoteOverlay(
                 controller = keyboardAnimController,
                 modifier = Modifier.matchParentSize().zIndex(10f)
             )
         }
+
+        fullscreenPluginMeta?.let { meta ->
+            Box(Modifier.fillMaxSize().zIndex(20f)) {
+                PluginHostScreen(
+                    meta = meta,
+                    settings = settings,
+                    storageKey = notePluginStorageKey(meta.id, draftId),
+                    onOpenPlus = onOpenPlus,
+                    onClose = { fullscreenPluginMeta = null }
+                )
+            }
+        }
+
+        if (showThemeHub) {
+            Box(Modifier.fillMaxSize().zIndex(25f)) {
+                ThemeHubScreen(
+                    currentThemeId = themeId,
+                    target = ThemeHubTarget.NOTE,
+                    settings = settings,
+                    previewNote = currentDraft(),
+                    notes = allNotes,
+                    onSettingsChange = onSettingsChange,
+                    onSelectTheme = { chosen ->
+                        themeId = chosen
+                        if (settings.autoSave) commitAutoSave()
+                    },
+                    onOpenPlus = {
+                        showThemeHub = false
+                        onOpenPlus()
+                    },
+                    onBack = { showThemeHub = false }
+                )
+            }
+        }
     }
 
-    previewPhotoPath?.let { path ->
-        val fullBitmapState = remember(path) { mutableStateOf<Bitmap?>(null) }
-        LaunchedEffect(path) {
-            fullBitmapState.value = withContext(Dispatchers.IO) { decodeFullPreview(path) }
-        }
-        Dialog(
-            onDismissRequest = { previewPhotoPath = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
+    if (showAiSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showAiSheet = false },
+            sheetState = sheetState,
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
         ) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.94f))
-                    .clickable { previewPhotoPath = null }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                fullBitmapState.value?.let { bmp ->
-                    Image(
-                        bitmap = bmp.asImageBitmap(),
-                        contentDescription = "Просмотр фото",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize().padding(16.dp)
-                    )
-                }
-                Surface(
-                    shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.16f),
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(18.dp)
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .clickable { previewPhotoPath = null }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.Close, contentDescription = "Закрыть", tint = Color.White)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        AiAssistantIcon(selectedAi, size = 22.dp, mutedTint = MaterialTheme.colorScheme.primary)
+                        Column {
+                            Text("Помощник ИИ", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                buildString {
+                                    append("Передаётся: текст")
+                                    if (checklistList.isNotEmpty()) append(", списки (${checklistList.size})")
+                                    if (tableList.isNotEmpty()) append(", таблицы (${tableList.size})")
+                                    if (photoPaths.isNotEmpty()) append(", фото (${photoPaths.size})")
+                                },
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    IconButton(onClick = { showAiSheet = false }) {
+                        Icon(Icons.Filled.Close, contentDescription = "Закрыть")
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    availableAiAssistants.forEach { option ->
+                        val isSelected = selectedAi == option
+                        val chipColor by animateColorAsState(
+                            targetValue = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            animationSpec = tween(180),
+                            label = "sheet-ai-chip"
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = chipColor,
+                            border = BorderStroke(
+                                1.dp,
+                                if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.7f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                            ),
+                            modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { selectedAi = option }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                AiAssistantIcon(option, size = 16.dp, mutedTint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    option,
+                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (selectedAi == "Без ИИ") {
+                    Text(
+                        "Выберите помощника выше, чтобы задать инструкцию и передать содержимое заметки.",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf("Исправь ошибки", "Сделай короче", "Составь список", "Улучши стиль").forEach { preset ->
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
+                                    aiInstruction = if (aiInstruction.isBlank()) preset else "${aiInstruction.trim()}. $preset"
+                                }
+                            ) {
+                                Text(
+                                    preset,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = aiInstruction,
+                        onValueChange = { aiInstruction = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Инструкция для $selectedAi") },
+                        placeholder = { Text("Например: исправь ошибки и сохрани стиль") },
+                        minLines = 2,
+                        maxLines = 4,
+                        shape = RoundedCornerShape(14.dp)
+                    )
+
+                    Button(
+                        onClick = {
+                            val target = selectedAi
+                            showAiSheet = false
+                            sendToAi(target)
+                        },
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = contrastColor(MaterialTheme.colorScheme.primary)
+                        )
+                    ) {
+                        AiAssistantIcon(selectedAi, size = 18.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            if (settings.aiTransfer == "Копировать запрос") "Скопировать запрос для $selectedAi"
+                            else "Отправить в $selectedAi",
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             }
         }
     }
 
+    if (showPinCreateDialog) {
+        val slotsAfter = NotesPlusManager.remainingFreeLockedSlots(context, otherLockedCount + 1)
+        CustomPinDialog(
+            themeId = themeId,
+            animateBackground = effectiveAnimateThemes,
+            isCreateMode = true,
+            title = "Создать ПИН-код",
+            subtitle = if (isPlus) "Один ПИН-код для всех защищённых заметок"
+            else "Бесплатно доступно до ${NotesPlusConfig.FREE_LOCKED_NOTES_LIMIT} заметок под ПИН-кодом",
+            onDismiss = { showPinCreateDialog = false },
+            onSuccess = { enteredPin ->
+                onSettingsChange(settings.copy(notesPinCode = enteredPin))
+                isLocked = true
+                showPinCreateDialog = false
+                val msg = if (isPlus) {
+                    "ПИН-код задан и заметка защищена"
+                } else {
+                    "ПИН-код задан (осталось бесплатных замков: $slotsAfter)"
+                }
+                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                if (settings.autoSave) commitAutoSave()
+            }
+        )
+    }
+
+    plusGateInfo?.let { (featName, featDesc) ->
+        NotesPlusGateDialog(
+            featureName = featName,
+            featureDescription = featDesc,
+            themeId = themeId,
+            animateBackground = effectiveAnimateThemes,
+            onOpenPlusScreen = {
+                plusGateInfo = null
+                onOpenPlus()
+            },
+            onDismiss = { plusGateInfo = null }
+        )
+    }
+
+    if (showPhotoSourceDialog) {
+        val recentNotePhotos = remember(allNotes, photoPaths.toList()) {
+            val currentSet = photoPaths.toSet()
+            allNotes.asSequence()
+                .filter { !it.isDeleted }
+                .flatMap { it.photoPaths.asSequence() }
+                .filter { it !in currentSet && File(it).isFile }
+                .distinct()
+                .take(12)
+                .toList()
+        }
+        CustomPhotoSourceDialog(
+            themeId = themeId,
+            animateBackground = effectiveAnimateThemes,
+            recentNotePhotos = recentNotePhotos,
+            onDismiss = { showPhotoSourceDialog = false },
+            onTakeCameraPhoto = {
+                showPhotoSourceDialog = false
+                launchCameraWithSafeCheck()
+            },
+            onPickFromGallery = {
+                showPhotoSourceDialog = false
+                photoLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
+            onPickFromFiles = {
+                showPhotoSourceDialog = false
+                imageDocumentLauncher.launch(arrayOf("image/*"))
+            },
+            onSelectExistingPhoto = { existingPath ->
+                showPhotoSourceDialog = false
+                mediaScope.launch {
+                    val copied = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val src = File(existingPath)
+                            val folder = File(context.filesDir, "note_photos").apply { mkdirs() }
+                            val ext = src.extension.ifBlank { "jpg" }
+                            val dest = File(folder, "${UUID.randomUUID()}.$ext")
+                            FileInputStream(src).use { input -> FileOutputStream(dest).use { output -> input.copyTo(output) } }
+                            dest
+                        }.getOrNull()
+                    }
+                    if (copied != null) {
+                        photoPaths.add(copied.absolutePath)
+                        photoIds.add("")
+                        commitAutoSave()
+                        flushNotesWrites()
+                    }
+                }
+            }
+        )
+    }
+
+    previewPhotoIndex?.let { startIndex ->
+        CustomPhotoViewerDialog(
+            themeId = themeId,
+            photoPaths = photoPaths.toList(),
+            initialIndex = startIndex,
+            onDismiss = { previewPhotoIndex = null },
+            onSaveToGallery = { path ->
+                mediaScope.launch {
+                    runCatching { savePhotoFileToDownloads(context, path) }
+                        .onSuccess { savedLabel ->
+                            Toast.makeText(context, "Сохранено в $savedLabel", Toast.LENGTH_LONG).show()
+                        }
+                        .onFailure { err ->
+                            Toast.makeText(context, "Не удалось сохранить: ${err.message ?: "ошибка"}", Toast.LENGTH_LONG).show()
+                        }
+                }
+            },
+            onSharePhoto = { path ->
+                openAppPickerForPhoto(path)
+            },
+            onDeletePhoto = { idx ->
+                if (idx in photoPaths.indices) {
+                    photoPaths.removeAt(idx)
+                    if (idx < photoIds.size) photoIds.removeAt(idx)
+                    if (settings.autoSave) commitAutoSave()
+                }
+            }
+        )
+    }
+
+    if (showPluginPickerDialog) {
+        CustomSelectNotePluginsDialog(
+            themeId = themeId,
+            animateBackground = effectiveAnimateThemes,
+            availablePlugins = enabledInstalledPlugins,
+            initialSelectedIds = attachedPluginIds.toList(),
+            initialRememberChoice = settings.rememberNotePlugins,
+            onDismiss = { showPluginPickerDialog = false },
+            onConfirm = { chosenIds, rememberChoice ->
+                attachedPluginIds.clear()
+                attachedPluginIds.addAll(chosenIds)
+                onSettingsChange(
+                    settings.copy(
+                        rememberNotePlugins = rememberChoice,
+                        defaultNotePlugins = if (rememberChoice) chosenIds else emptyList()
+                    )
+                )
+                if (settings.autoSave) commitAutoSave()
+                showPluginPickerDialog = false
+            }
+        )
+    }
+
+    if (showShareDialog) {
+        val draft = currentDraft()
+        CustomShareExportDialog(
+            themeId = themeId,
+            animateBackground = effectiveAnimateThemes,
+            noteTitle = draft.title,
+            onDismiss = { showShareDialog = false },
+            onSendToApp = { format ->
+                showShareDialog = false
+                openAppPickerForExport(format)
+            },
+            onSaveToDownloads = { format ->
+                showShareDialog = false
+                mediaScope.launch {
+                    runCatching { saveNoteExportToDownloads(context, draft, format) }
+                        .onSuccess { savedLabel ->
+                            Toast.makeText(context, "Сохранено: $savedLabel", Toast.LENGTH_LONG).show()
+                        }
+                        .onFailure { err ->
+                            Toast.makeText(context, "Не удалось сохранить: ${err.message ?: "ошибка"}", Toast.LENGTH_LONG).show()
+                        }
+                }
+            },
+            onCopyContent = { format ->
+                showShareDialog = false
+                val text = when (format) {
+                    NoteExportFormat.MARKDOWN -> buildNoteMarkdownContent(draft)
+                    NoteExportFormat.XML -> buildNoteXmlContent(draft)
+                    else -> buildNoteTextContent(draft)
+                }
+                copyToClipboard(context, draft.title.ifBlank { "Заметка" }, text)
+                Toast.makeText(context, "Содержимое скопировано", Toast.LENGTH_SHORT).show()
+            }
+        )
+    }
+
+    appPickerRequest?.let { req ->
+        val draft = currentDraft()
+        val dialogTitle = when (req) {
+            is AppPickerRequest.ExportFile -> "Отправить как .${req.format.ext.uppercase()}"
+            is AppPickerRequest.AiPrompt -> "Отправить в ИИ (${req.assistant})"
+            is AppPickerRequest.PhotoFile -> "Отправить фото"
+        }
+        val dialogSubtitle = when (req) {
+            is AppPickerRequest.ExportFile -> draft.title.ifBlank { "Без названия" }
+            is AppPickerRequest.AiPrompt -> {
+                if (req.attachments.isNotEmpty()) "Текст + фото: ${req.attachments.size}"
+                else "Выберите приложение для отправки"
+            }
+            is AppPickerRequest.PhotoFile -> File(req.path).name
+        }
+        CustomAndroidAppPickerDialog(
+            themeId = themeId,
+            animateBackground = effectiveAnimateThemes,
+            title = dialogTitle,
+            subtitle = dialogSubtitle,
+            apps = shareTargetApps,
+            onCopyInstead = {
+                val copied = when (req) {
+                    is AppPickerRequest.ExportFile -> buildNoteTextContent(draft)
+                    is AppPickerRequest.AiPrompt -> buildAiPrompt(
+                        title = title.trim(),
+                        body = plainTextBody,
+                        tables = tableList.toList(),
+                        instruction = aiInstruction,
+                        checklist = checklistList.toList(),
+                        tablesAttachedAsFile = false
+                    )
+                    is AppPickerRequest.PhotoFile -> File(req.path).name
+                }
+                copyToClipboard(context, dialogTitle, copied)
+                Toast.makeText(context, "Скопировано в буфер", Toast.LENGTH_SHORT).show()
+                appPickerRequest = null
+            },
+            onSelectApp = { targetApp ->
+                appPickerRequest = null
+                when (req) {
+                    is AppPickerRequest.ExportFile -> {
+                        mediaScope.launch {
+                            runCatching { prepareNoteExportFile(context, draft, req.format) }
+                                .onSuccess { file ->
+                                    launchFileShareToApp(context, file, draft.title, req.format.mimeType, targetApp)
+                                }
+                                .onFailure {
+                                    Toast.makeText(context, "Не удалось подготовить файл", Toast.LENGTH_LONG).show()
+                                }
+                        }
+                    }
+                    is AppPickerRequest.AiPrompt -> {
+                        launchAiShareToApp(context, req.prompt, draft.title, req.attachments, targetApp)
+                    }
+                    is AppPickerRequest.PhotoFile -> {
+                        launchFileShareToApp(context, File(req.path), draft.title, "image/*", targetApp)
+                    }
+                }
+            },
+            onOpenSystemChooser = {
+                val currentReq = req
+                appPickerRequest = null
+                when (currentReq) {
+                    is AppPickerRequest.ExportFile -> {
+                        mediaScope.launch {
+                            runCatching { prepareNoteExportFile(context, draft, currentReq.format) }
+                                .onSuccess { file ->
+                                    launchSystemFileShareChooser(context, file, draft.title, currentReq.format.mimeType)
+                                }
+                        }
+                    }
+                    is AppPickerRequest.AiPrompt -> {
+                        launchSystemAiShareChooser(context, currentReq.prompt, draft.title, currentReq.attachments)
+                    }
+                    is AppPickerRequest.PhotoFile -> {
+                        launchSystemFileShareChooser(context, File(currentReq.path), draft.title, "image/*")
+                    }
+                }
+            },
+            onDismiss = { appPickerRequest = null }
+        )
+    }
+
+    pendingAiShare?.let { (assistant, prompt, attachments) ->
+        CustomAiShareDialog(
+            themeId = themeId,
+            animateBackground = effectiveAnimateThemes,
+            assistant = assistant,
+            isAppInstalled = isAiAppInstalled(context, assistant),
+            onOpenApp = {
+                pendingAiShare = null
+                openAiAppDirectly(context, assistant, prompt, title.trim(), attachments)
+            },
+            onOpenWeb = {
+                pendingAiShare = null
+                aiWebUrl(assistant)?.let { url ->
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                        if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    runCatching { context.startActivity(intent) }
+                }
+            },
+            onChooseOtherApp = {
+                pendingAiShare = null
+                openAppPickerForAi(assistant, prompt, attachments)
+            },
+            onCopyPrompt = {
+                pendingAiShare = null
+                val fullText = buildAiPrompt(
+                    title = title.trim(),
+                    body = plainTextBody,
+                    tables = tableList.toList(),
+                    instruction = aiInstruction,
+                    checklist = checklistList.toList(),
+                    tablesAttachedAsFile = false
+                )
+                copyToClipboard(context, "Запрос для $assistant", fullText)
+                Toast.makeText(context, "Запрос для $assistant скопирован", Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = { pendingAiShare = null }
+        )
+    }
+
     if (showReminderPicker) {
-        ReminderPickerDialog(
+        CustomReminderDialog(
+            themeId = themeId,
+            animateBackground = effectiveAnimateThemes,
             onDismiss = { showReminderPicker = false },
             onConfirm = { timestamp, type ->
                 if (reminderTimes.none { kotlin.math.abs(it - timestamp) < 60_000L }) {
@@ -1198,218 +1945,284 @@ internal fun EditorScreen(
                     reminderTimes.sort()
                     reminderTypes[timestamp] = type
                     requestReminderPermissions()
-                    if (settings.autoSave && (title.isNotBlank() || bodyHasContent || reminderTimes.isNotEmpty() || tableList.isNotEmpty())) commitAutoSave()
+                    if (settings.autoSave && (canSave || lastSavedSnapshot != null)) commitAutoSave()
                 }
                 showReminderPicker = false
             }
         )
     }
 
-    if (showExitDialog) {
-        AlertDialog(
-            onDismissRequest = { showExitDialog = false },
-            title = { Text("Сохранить заметку?") },
-            text = { Text("Можно сохранить изменения или выйти без сохранения.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showExitDialog = false
-                        if (canSave) saveDraft() else onClose()
-                    },
-                    enabled = canSave
-                ) { Text("Сохранить") }
+    if (showExitDialog && !settings.autoSave) {
+        CustomExitSaveDialog(
+            themeId = themeId,
+            animateBackground = effectiveAnimateThemes,
+            canSave = canSave,
+            onStay = { showExitDialog = false },
+            onDiscard = {
+                showExitDialog = false
+                onClose()
             },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = { showExitDialog = false }) { Text("Остаться") }
-                    TextButton(onClick = { showExitDialog = false; onClose() }) { Text("Выйти без сохранения") }
-                }
+            onSave = {
+                showExitDialog = false
+                if (canSave) saveDraft() else onClose()
             }
         )
     }
 
     if (showInsertMenu) {
-        AlertDialog(
-            onDismissRequest = { showInsertMenu = false },
-            title = { Text("Добавить в заметку") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = {
-                        showInsertMenu = false
-                        tableRowCount = 3
-                        tableColumnCount = 3
-                        showTableSizeDialog = true
-                    }) {
-                        NoteVectorIcon("table", MaterialTheme.colorScheme.primary, size = 18.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Text("Таблицу")
-                    }
-                    TextButton(onClick = { showInsertMenu = false; showLinkDialog = true }) {
-                        NoteVectorIcon("share", MaterialTheme.colorScheme.primary, size = 18.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Text("Гиперссылку")
-                    }
-                    TextButton(onClick = {
-                        showInsertMenu = false
-                        documentLauncher.launch(arrayOf("*/*"))
-                    }) {
-                        NoteVectorIcon("clip", MaterialTheme.colorScheme.primary, size = 18.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Text("Импортировать файл")
-                    }
-                    TextButton(onClick = { showInsertMenu = false; showAttachNoteDialog = true }) {
-                        Icon(Icons.Filled.Create, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Text("Вложить заметку")
-                    }
-                }
+        CustomInsertMenuDialog(
+            themeId = themeId,
+            animateBackground = effectiveAnimateThemes,
+            onDismiss = { showInsertMenu = false },
+            onChecklist = {
+                showInsertMenu = false
+                checklistList.add(NoteChecklistItem(text = "", checked = false))
             },
-            confirmButton = { TextButton(onClick = { showInsertMenu = false }) { Text("Закрыть") } }
+            onPlugins = if (enabledInstalledPlugins.isNotEmpty()) {
+                {
+                    showInsertMenu = false
+                    showPluginPickerDialog = true
+                }
+            } else null,
+            onTable = { showInsertMenu = false; showTableSizeDialog = true },
+            onLink = { showInsertMenu = false; showLinkDialog = true },
+            onFile = {
+                showInsertMenu = false
+                documentLauncher.launch(arrayOf("*/*"))
+            },
+            onAttachNote = { showInsertMenu = false; showAttachNoteDialog = true }
         )
     }
 
     if (showTableSizeDialog) {
-        AlertDialog(
-            onDismissRequest = { showTableSizeDialog = false },
-            title = { Text("Размер таблицы") },
-            text = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Строк: $tableRowCount", color = MaterialTheme.colorScheme.onSurface)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { tableRowCount = (tableRowCount - 1).coerceAtLeast(1) }) { Text("−") }
-                        Text("$tableRowCount", modifier = Modifier.padding(horizontal = 18.dp))
-                        TextButton(onClick = { tableRowCount = (tableRowCount + 1).coerceAtMost(12) }) { Text("+") }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text("Столбцов: $tableColumnCount", color = MaterialTheme.colorScheme.onSurface)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { tableColumnCount = (tableColumnCount - 1).coerceAtLeast(1) }) { Text("−") }
-                        Text("$tableColumnCount", modifier = Modifier.padding(horizontal = 18.dp))
-                        TextButton(onClick = { tableColumnCount = (tableColumnCount + 1).coerceAtMost(8) }) { Text("+") }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    tableList.add(NoteTable(cells = List(tableRowCount) { List(tableColumnCount) { "" } }))
-                    if (settings.autoSave) commitAutoSave()
-                    showTableSizeDialog = false
-                }) { Text("Создать таблицу") }
-            },
-            dismissButton = { TextButton(onClick = { showTableSizeDialog = false }) { Text("Отмена") } }
+        CustomTableSizeDialog(
+            themeId = themeId,
+            animateBackground = effectiveAnimateThemes,
+            onDismiss = { showTableSizeDialog = false },
+            onConfirm = { rows, cols ->
+                tableList.add(NoteTable(cells = List(rows) { List(cols) { "" } }))
+                if (settings.autoSave) commitAutoSave()
+                showTableSizeDialog = false
+            }
         )
     }
 
     if (showLinkDialog) {
-        AlertDialog(
-            onDismissRequest = { showLinkDialog = false },
-            title = { Text("Вставить ссылку") },
-            text = {
-                Column {
-                    OutlinedTextField(value = linkLabel, onValueChange = { linkLabel = it }, label = { Text("Текст ссылки") }, singleLine = true)
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(value = linkAddress, onValueChange = { linkAddress = it }, label = { Text("Адрес сайта") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val label = linkLabel.ifBlank { linkAddress }
-                    insertIntoBody("[$label]($linkAddress)")
-                    linkLabel = ""
-                    linkAddress = ""
-                    showLinkDialog = false
-                }, enabled = linkAddress.startsWith("https://") || linkAddress.startsWith("http://")) { Text("Вставить") }
-            },
-            dismissButton = { TextButton(onClick = { showLinkDialog = false }) { Text("Отмена") } }
+        CustomLinkDialog(
+            themeId = themeId,
+            animateBackground = effectiveAnimateThemes,
+            onDismiss = { showLinkDialog = false },
+            onConfirm = { label, url ->
+                insertIntoBody("[$label]($url)")
+                showLinkDialog = false
+            }
         )
     }
 
     if (showAttachNoteDialog) {
         val otherNotes = allNotes.filter { it.id != note?.id && !it.isDeleted }
-        AlertDialog(
-            onDismissRequest = { showAttachNoteDialog = false },
-            title = { Text("Выберите заметку") },
-            text = {
-                if (otherNotes.isEmpty()) Text("Пока нет других сохранённых заметок.")
-                else Column {
-                    otherNotes.take(8).forEach { saved ->
-                        TextButton(onClick = {
-                            val excerpt = saved.plainBody.take(500)
-                            insertIntoBody("Заметка «${saved.title.ifBlank { "Без названия" }}» (${saved.category}):\n$excerpt")
-                            showAttachNoteDialog = false
-                        }) {
-                            Text("${saved.title.ifBlank { "Без названия" }} · ${saved.category}", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { showAttachNoteDialog = false }) { Text("Закрыть") } }
+        CustomAttachNoteDialog(
+            themeId = themeId,
+            animateBackground = effectiveAnimateThemes,
+            otherNotes = otherNotes,
+            onDismiss = { showAttachNoteDialog = false },
+            onSelect = { saved ->
+                val excerpt = saved.plainBody.take(500)
+                insertIntoBody("Заметка «${saved.title.ifBlank { "Без названия" }}» (${saved.category}):\n$excerpt")
+                showAttachNoteDialog = false
+            }
         )
     }
 }
 
 @Composable
-private fun ReminderPickerDialog(onDismiss: () -> Unit, onConfirm: (Long, String) -> Unit) {
-    val initial = remember { Calendar.getInstance().apply { add(Calendar.MINUTE, 10); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) } }
-    var day by remember { mutableStateOf(initial.get(Calendar.DAY_OF_MONTH).toString()) }
-    var month by remember { mutableStateOf((initial.get(Calendar.MONTH) + 1).toString()) }
-    var year by remember { mutableStateOf(initial.get(Calendar.YEAR).toString()) }
-    var hour by remember { mutableStateOf(initial.get(Calendar.HOUR_OF_DAY).toString().padStart(2, '0')) }
-    var minute by remember { mutableStateOf(initial.get(Calendar.MINUTE).toString().padStart(2, '0')) }
-    var reminderType by remember { mutableStateOf("Уведомление и будильник") }
-    var error by remember { mutableStateOf<String?>(null) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Новое напоминание", fontWeight = FontWeight.SemiBold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Выбери дату и время, напоминание сохранится в этой заметке.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedTextField(day, { day = it.filter(Char::isDigit).take(2) }, Modifier.weight(0.7f), label = { Text("День") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    OutlinedTextField(month, { month = it.filter(Char::isDigit).take(2) }, Modifier.weight(0.7f), label = { Text("Месяц") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    OutlinedTextField(year, { year = it.filter(Char::isDigit).take(4) }, Modifier.weight(1.2f), label = { Text("Год") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(hour, { hour = it.filter(Char::isDigit).take(2) }, Modifier.weight(1f), label = { Text("Часы") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    Text(":", fontSize = 20.sp)
-                    OutlinedTextField(minute, { minute = it.filter(Char::isDigit).take(2) }, Modifier.weight(1f), label = { Text("Минуты") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                }
-                ChoiceRow(
-                    label = "Как напомнить",
-                    value = reminderType,
-                    options = listOf("Уведомление", "Будильник", "Уведомление и будильник"),
-                    onSelect = { reminderType = it }
-                )
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                val d = day.toIntOrNull(); val m = month.toIntOrNull(); val y = year.toIntOrNull()
-                val h = hour.toIntOrNull(); val min = minute.toIntOrNull()
-                if (d == null || m == null || y == null || h == null || min == null || m !in 1..12 || h !in 0..23 || min !in 0..59) {
-                    error = "Проверь дату и время."
-                } else {
-                    val selected = Calendar.getInstance().apply { clear(); set(y, m - 1, d, h, min, 0) }
-                    if (selected.get(Calendar.YEAR) != y || selected.get(Calendar.MONTH) != m - 1 || selected.get(Calendar.DAY_OF_MONTH) != d) error = "Такой даты нет в календаре."
-                    else if (selected.timeInMillis <= System.currentTimeMillis()) error = "Выбери время в будущем."
-                    else onConfirm(selected.timeInMillis, reminderType)
-                }
-            }) { Text("Добавить") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } }
+private fun NoteChecklistSection(
+    items: androidx.compose.runtime.snapshots.SnapshotStateList<NoteChecklistItem>,
+    textColor: Color,
+    mutedColor: Color,
+    accentColor: Color,
+    cardBg: Color,
+    borderColor: Color
+) {
+    val doneCount = items.count { it.checked }
+    val progress by animateFloatAsState(
+        targetValue = if (items.isEmpty()) 0f else doneCount.toFloat() / items.size.toFloat(),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "checklist-progress"
     )
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = cardBg,
+        border = BorderStroke(1.dp, borderColor)
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    EditorChecklistIcon(color = accentColor, size = 15.dp)
+                    Text("Список дел", color = textColor, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+                Surface(shape = RoundedCornerShape(9.dp), color = accentColor.copy(alpha = 0.16f)) {
+                    Text(
+                        "$doneCount / ${items.size}",
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        color = accentColor,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(mutedColor.copy(alpha = 0.18f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(accentColor)
+                )
+            }
+
+            items.toList().forEachIndexed { idx, item ->
+                val checkScale by animateFloatAsState(
+                    targetValue = if (item.checked) 1.08f else 1f,
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                    label = "chk-scale-$idx"
+                )
+                val boxColor by animateColorAsState(
+                    targetValue = if (item.checked) accentColor else Color.Transparent,
+                    animationSpec = tween(180),
+                    label = "chk-bg-$idx"
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .graphicsLayer { scaleX = checkScale; scaleY = checkScale }
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(boxColor)
+                            .border(
+                                width = 1.6.dp,
+                                color = if (item.checked) accentColor else mutedColor.copy(alpha = 0.6f),
+                                shape = RoundedCornerShape(7.dp)
+                            )
+                            .clickable {
+                                if (idx in items.indices) {
+                                    items[idx] = item.copy(checked = !item.checked)
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (item.checked) {
+                            Icon(Icons.Filled.Check, contentDescription = null, tint = contrastColor(accentColor), modifier = Modifier.size(14.dp))
+                        }
+                    }
+
+                    BasicTextField(
+                        value = item.text,
+                        onValueChange = { next ->
+                            if (idx in items.indices) {
+                                items[idx] = item.copy(text = next)
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        textStyle = TextStyle(
+                            color = if (item.checked) mutedColor else textColor,
+                            fontSize = 14.sp,
+                            textDecoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None
+                        ),
+                        cursorBrush = SolidColor(accentColor),
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            imeAction = ImeAction.Next
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = {
+                                items.add(idx + 1, NoteChecklistItem())
+                            }
+                        ),
+                        decorationBox = { inner ->
+                            Box {
+                                if (item.text.isEmpty()) {
+                                    Text("Пункт списка…", color = mutedColor.copy(alpha = 0.5f), fontSize = 14.sp)
+                                }
+                                inner()
+                            }
+                        }
+                    )
+
+                    IconButton(
+                        onClick = { if (idx in items.indices) items.removeAt(idx) },
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(Icons.Filled.Close, contentDescription = "Удалить пункт", tint = mutedColor.copy(alpha = 0.6f), modifier = Modifier.size(15.dp))
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = accentColor.copy(alpha = 0.14f),
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
+                        items.add(NoteChecklistItem())
+                    }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = null, tint = accentColor, modifier = Modifier.size(15.dp))
+                        Text("Добавить пункт", color = accentColor, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                if (doneCount > 0) {
+                    TextButton(onClick = { items.removeAll { it.checked } }, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                        Text("Убрать выполненные", color = mutedColor, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
-private fun PhotoAttachment(path: String, onOpen: () -> Unit, onRemove: () -> Unit) {
+private fun PhotoAttachment(
+    path: String,
+    accentColor: Color,
+    onOpen: () -> Unit,
+    onRemove: () -> Unit
+) {
     val bitmapState = remember(path) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(path) {
         bitmapState.value = withContext(Dispatchers.IO) { decodeThumbnail(path) }
     }
     val decodedBitmap: Bitmap? = bitmapState.value
 
-    Box(modifier = Modifier.size(92.dp)) {
+    Box(modifier = Modifier.size(96.dp)) {
         if (decodedBitmap != null) {
             Image(
                 bitmap = decodedBitmap.asImageBitmap(),
@@ -1417,18 +2230,19 @@ private fun PhotoAttachment(path: String, onOpen: () -> Unit, onRemove: () -> Un
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(16.dp))
-                    .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(18.dp))
+                    .border(1.2.dp, accentColor.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
                     .clickable(onClick = onOpen)
             )
         } else {
             Surface(
                 modifier = Modifier.fillMaxSize().clickable(onClick = onOpen),
-                shape = RoundedCornerShape(16.dp),
-                color = Color(0xFF26342B)
+                shape = RoundedCornerShape(18.dp),
+                color = Color(0xFF26342B),
+                border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f))
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text("Фото", color = Color.White, fontSize = 12.sp)
+                    NoteVectorIcon("photo", Color.White.copy(alpha = 0.72f), size = 24.dp)
                 }
             }
         }
@@ -1436,11 +2250,11 @@ private fun PhotoAttachment(path: String, onOpen: () -> Unit, onRemove: () -> Un
             onClick = onRemove,
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(4.dp)
+                .padding(5.dp)
                 .size(24.dp)
                 .background(Color(0xCC101612), CircleShape)
         ) {
-            Text("×", color = Color.White, fontSize = 15.sp)
+            Icon(Icons.Filled.Close, contentDescription = "Убрать фото", tint = Color.White, modifier = Modifier.size(13.dp))
         }
     }
 }

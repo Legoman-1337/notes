@@ -18,12 +18,21 @@ import android.view.Gravity
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import androidx.appcompat.widget.AppCompatEditText
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +49,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -48,6 +59,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -55,9 +67,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -71,6 +87,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Locale
+
+private val RichChipEase = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
 internal data class RichRun(
     val start: Int,
@@ -219,6 +238,7 @@ internal object RichTextDocument {
 
     fun annotatedString(value: String): AnnotatedString {
         val (text, runs) = parse(value) ?: (value to emptyList())
+        if (runs.isEmpty()) return AnnotatedString(text)
         return buildAnnotatedString {
             append(text)
             runs.forEach { run ->
@@ -295,13 +315,10 @@ private data class SavedReplacedSpan(
 
 internal class RichEditText(context: Context) : AppCompatEditText(context) {
     private var suppressCallback = false
-    // Активные параметры ввода: сохраняются, пока пользователь сам их не выключит или не сбросит
     private val pendingFormats = linkedMapOf<String, String>()
     private var lastSelectionStart = 0
     private var lastSelectionEnd = 0
 
-    // Отслеживание точного диффа при IME-композиции (Gboard / Яндекс / Samsung),
-    // чтобы замена/коммит слова не сбрасывали спаны уже набранных букв.
     private var changedStart = 0
     private var oldReplacedText = ""
     private var savedReplacedSpans: List<SavedReplacedSpan> = emptyList()
@@ -309,6 +326,10 @@ internal class RichEditText(context: Context) : AppCompatEditText(context) {
 
     private var pendingTypedText: String? = null
     private var pendingTypedEnd: Int = 0
+    private val customUnderlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+    }
+    private val customWavePath = android.graphics.Path()
     var onRichTextChanged: ((String) -> Unit)? = null
     var onSelectionChanged: (() -> Unit)? = null
     var onCharacterTyped: ((text: String, targetInWindow: Offset) -> Unit)? = null
@@ -719,12 +740,9 @@ internal class RichEditText(context: Context) : AppCompatEditText(context) {
         val editable = text as? Spannable ?: return
         val custom = editable.getSpans(0, editable.length, RichUnderlineSpan::class.java).filter { it.value == "double" || it.value == "wavy" }
         if (custom.isEmpty()) return
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = currentTextColor
-            style = Paint.Style.STROKE
-            strokeWidth = resources.displayMetrics.density
-        }
         val density = resources.displayMetrics.density
+        customUnderlinePaint.color = currentTextColor
+        customUnderlinePaint.strokeWidth = density
         canvas.save()
         canvas.translate((compoundPaddingLeft - scrollX).toFloat(), (compoundPaddingTop - scrollY).toFloat())
         custom.forEach { span ->
@@ -741,24 +759,189 @@ internal class RichEditText(context: Context) : AppCompatEditText(context) {
                 val x2 = layout.getPrimaryHorizontal(to)
                 val y = layout.getLineBaseline(line) + 3.5f * density
                 if (span.value == "double") {
-                    canvas.drawLine(x1, y + 2.4f * density, x2, y + 2.4f * density, paint)
+                    canvas.drawLine(x1, y + 2.4f * density, x2, y + 2.4f * density, customUnderlinePaint)
                 } else {
-                    val path = android.graphics.Path().apply {
-                        moveTo(x1, y)
-                        var x = x1
-                        var up = true
-                        while (x < x2) {
-                            val next = (x + 3.5f * density).coerceAtMost(x2)
-                            lineTo(next, y + if (up) -1.3f * density else 1.3f * density)
-                            x = next
-                            up = !up
-                        }
+                    customWavePath.reset()
+                    customWavePath.moveTo(x1, y)
+                    var x = x1
+                    var up = true
+                    while (x < x2) {
+                        val next = (x + 3.5f * density).coerceAtMost(x2)
+                        customWavePath.lineTo(next, y + if (up) -1.3f * density else 1.3f * density)
+                        x = next
+                        up = !up
                     }
-                    canvas.drawPath(path, paint)
+                    canvas.drawPath(customWavePath, customUnderlinePaint)
                 }
             }
         }
         canvas.restore()
+    }
+}
+
+private val richTextColorPaletteRows: List<List<String>> = listOf(
+    // Нейтральные и тёплые земляные
+    listOf("#181A1C", "#4B5563", "#9CA3AF", "#FFFFFF", "#FDE68A", "#D97706", "#92400E", "#78350F"),
+    // Красные, коралловые, розовые
+    listOf("#EF4444", "#DC2626", "#991B1B", "#FB7185", "#FDA4AF", "#EC4899", "#DB2777", "#9D174D"),
+    // Оранжевые, жёлтые, зелёные
+    listOf("#F97316", "#EA580C", "#FACC15", "#84CC16", "#22C55E", "#15803D", "#10B981", "#047857"),
+    // Бирюзовые, голубые, синие, фиолетовые
+    listOf("#14B8A6", "#06B6D4", "#0EA5E9", "#2563EB", "#1D4ED8", "#6366F1", "#8B5CF6", "#A855F7")
+)
+
+private val hueRainbowColors = listOf(
+    Color(0xFFFF0000),
+    Color(0xFFFFFF00),
+    Color(0xFF00FF00),
+    Color(0xFF00FFFF),
+    Color(0xFF0000FF),
+    Color(0xFFFF00FF),
+    Color(0xFFFF0000)
+)
+
+private fun colorToHsvArray(c: Color): FloatArray {
+    val r = c.red
+    val g = c.green
+    val b = c.blue
+    val max = maxOf(r, g, b)
+    val min = minOf(r, g, b)
+    val delta = max - min
+    val h = when {
+        delta < 1e-5f -> 0f
+        max == r -> 60f * (((g - b) / delta) % 6f)
+        max == g -> 60f * (((b - r) / delta) + 2f)
+        else -> 60f * (((r - g) / delta) + 4f)
+    }.let { if (it < 0f) it + 360f else it }
+    val s = if (max < 1e-5f) 0f else delta / max
+    return floatArrayOf(h, s, max)
+}
+
+private fun hsvToHexString(h: Float, s: Float, v: Float): String {
+    val c = Color.hsv(h.coerceIn(0f, 359.9f), s.coerceIn(0f, 1f), v.coerceIn(0f, 1f))
+    val r = (c.red * 255f + 0.5f).toInt().coerceIn(0, 255)
+    val g = (c.green * 255f + 0.5f).toInt().coerceIn(0, 255)
+    val b = (c.blue * 255f + 0.5f).toInt().coerceIn(0, 255)
+    return String.format(Locale.US, "#%02X%02X%02X", r, g, b)
+}
+
+@Composable
+private fun VisualHueShadePicker(
+    initialColor: Color,
+    accentColor: Color,
+    onApplyColor: (String) -> Unit
+) {
+    val initialHsv = remember(initialColor) { colorToHsvArray(initialColor) }
+    var hue by remember(initialColor) { mutableFloatStateOf(initialHsv[0].coerceIn(0f, 359.9f)) }
+    var sat by remember(initialColor) { mutableFloatStateOf(if (initialHsv[1] < 0.05f && initialHsv[2] < 0.05f) 0.85f else initialHsv[1].coerceIn(0f, 1f)) }
+    var value by remember(initialColor) { mutableFloatStateOf(if (initialHsv[2] < 0.05f) 0.90f else initialHsv[2].coerceIn(0f, 1f)) }
+
+    val pickedColor = Color.hsv(hue.coerceIn(0f, 359.9f), sat.coerceIn(0f, 1f), value.coerceIn(0f, 1f))
+    val pureHueColor = Color.hsv(hue.coerceIn(0f, 359.9f), 1f, 1f)
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // 2D-поле насыщенности и яркости
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(110.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+                .pointerInput(Unit) {
+                    detectTapGestures { offset ->
+                        sat = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                        value = (1f - offset.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    }
+                }
+                .pointerInput(Unit) {
+                    detectDragGestures { change, _ ->
+                        change.consume()
+                        sat = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                        value = (1f - change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    }
+                }
+        ) {
+            Canvas(Modifier.matchParentSize()) {
+                drawRoundRect(
+                    brush = Brush.horizontalGradient(listOf(Color.White, pureHueColor)),
+                    cornerRadius = CornerRadius(14.dp.toPx())
+                )
+                drawRoundRect(
+                    brush = Brush.verticalGradient(listOf(Color.Transparent, Color.Black)),
+                    cornerRadius = CornerRadius(14.dp.toPx())
+                )
+                val cx = (sat * size.width).coerceIn(8.dp.toPx(), size.width - 8.dp.toPx())
+                val cy = ((1f - value) * size.height).coerceIn(8.dp.toPx(), size.height - 8.dp.toPx())
+                drawCircle(Color.Black.copy(alpha = 0.45f), 9.dp.toPx(), Offset(cx, cy))
+                drawCircle(pickedColor, 7.dp.toPx(), Offset(cx, cy))
+                drawCircle(Color.White, 7.dp.toPx(), Offset(cx, cy), style = Stroke(2.dp.toPx()))
+            }
+        }
+
+        // Радужная шкала оттенка (Hue)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(24.dp)
+                .clip(CircleShape)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                .pointerInput(Unit) {
+                    detectTapGestures { offset ->
+                        hue = ((offset.x / size.width.coerceAtLeast(1)) * 359.9f).coerceIn(0f, 359.9f)
+                    }
+                }
+                .pointerInput(Unit) {
+                    detectDragGestures { change, _ ->
+                        change.consume()
+                        hue = ((change.position.x / size.width.coerceAtLeast(1)) * 359.9f).coerceIn(0f, 359.9f)
+                    }
+                }
+        ) {
+            Canvas(Modifier.matchParentSize()) {
+                drawRoundRect(
+                    brush = Brush.horizontalGradient(hueRainbowColors),
+                    cornerRadius = CornerRadius(12.dp.toPx())
+                )
+                val hx = ((hue / 359.9f) * size.width).coerceIn(10.dp.toPx(), size.width - 10.dp.toPx())
+                val cy = size.height * 0.5f
+                drawCircle(Color.Black.copy(alpha = 0.35f), 10.dp.toPx(), Offset(hx, cy))
+                drawCircle(pureHueColor, 8.dp.toPx(), Offset(hx, cy))
+                drawCircle(Color.White, 8.dp.toPx(), Offset(hx, cy), style = Stroke(2.2.dp.toPx()))
+            }
+        }
+
+        // Живой предпросмотр и кнопка применения
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(pickedColor)
+                    .border(1.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), CircleShape)
+            )
+            Text(
+                "Пример текста",
+                modifier = Modifier.weight(1f),
+                color = pickedColor,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Button(
+                onClick = { onApplyColor(hsvToHexString(hue, sat, value)) },
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = accentColor,
+                    contentColor = contrastColor(accentColor)
+                )
+            ) {
+                Text("Выбрать", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }
 
@@ -770,10 +953,7 @@ internal fun RichFormatBar(
 ) {
     var chooser by remember { mutableStateOf<String?>(null) }
     var customSize by remember { mutableStateOf("16") }
-    val colors = listOf(
-        "#202124", "#FFFFFF", "#E53935", "#C62828", "#F57C00", "#FFB300", "#FDD835",
-        "#43A047", "#00897B", "#00ACC1", "#1E88E5", "#3949AB", "#5E35B1", "#8E24AA", "#D81B60"
-    )
+    var showCustomShade by remember { mutableStateOf(false) }
     val sizeOptions = listOf("12", "14", "16", "18", "22", "26")
     val fontOptions = listOf(
         "sans-serif" to "Обычный (Sans)",
@@ -805,7 +985,7 @@ internal fun RichFormatBar(
             val isOn = flag in active
             val chipBg by animateColorAsState(
                 targetValue = if (isOn) accentColor.copy(alpha = 0.22f) else textColor.copy(alpha = 0.08f),
-                animationSpec = tween(180),
+                animationSpec = tween(200, easing = RichChipEase),
                 label = "fmt-chip-bg"
             )
             Surface(
@@ -875,7 +1055,10 @@ internal fun RichFormatBar(
             shape = RoundedCornerShape(10.dp),
             color = if (colorActive) accentColor.copy(alpha = 0.22f) else textColor.copy(alpha = 0.08f),
             border = if (colorActive) BorderStroke(1.dp, accentColor.copy(alpha = 0.55f)) else null,
-            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { chooser = "color" }
+            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
+                showCustomShade = false
+                chooser = "color"
+            }
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -917,32 +1100,88 @@ internal fun RichFormatBar(
             text = {
                 when (mode) {
                     "color" -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            colors.forEach { hex ->
-                                val selected = currentColorHex.equals(hex, ignoreCase = true)
-                                Surface(
-                                    modifier = Modifier.padding(2.dp),
-                                    shape = RoundedCornerShape(50),
-                                    color = Color(android.graphics.Color.parseColor(hex)),
-                                    border = BorderStroke(
-                                        if (selected) 3.dp else 1.dp,
-                                        if (selected) accentColor else MaterialTheme.colorScheme.outline
-                                    ),
-                                    onClick = { state.apply("color", hex); chooser = null }
+                        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            richTextColorPaletteRows.forEach { rowColors ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        "A",
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                                        color = if (hex == "#FFFFFF") Color.Black else Color.White,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                                    rowColors.forEach { hex ->
+                                        val selected = currentColorHex.equals(hex, ignoreCase = true)
+                                        val swatchColor = Color(android.graphics.Color.parseColor(hex))
+                                        Box(
+                                            modifier = Modifier
+                                                .size(30.dp)
+                                                .clip(CircleShape)
+                                                .background(swatchColor)
+                                                .border(
+                                                    width = if (selected) 3.dp else 1.dp,
+                                                    color = if (selected) accentColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                                                    shape = CircleShape
+                                                )
+                                                .clickable {
+                                                    state.apply("color", hex)
+                                                    chooser = null
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (selected) {
+                                                Text(
+                                                    "✓",
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = contrastColor(swatchColor)
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
+
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { showCustomShade = !showCustomShade }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    "Свой оттенок (палитра)",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    if (showCustomShade) "▲" else "▼",
+                                    fontSize = 11.sp,
+                                    color = accentColor
+                                )
+                            }
+                        }
+
+                        AnimatedVisibility(
+                            visible = showCustomShade,
+                            enter = expandVertically(tween(220, easing = RichChipEase)) + fadeIn(tween(180)),
+                            exit = shrinkVertically(tween(180)) + fadeOut(tween(120))
+                        ) {
+                            VisualHueShadePicker(
+                                initialColor = parsedColor ?: accentColor,
+                                accentColor = accentColor,
+                                onApplyColor = { pickedHex ->
+                                    state.apply("color", pickedHex)
+                                    chooser = null
+                                }
+                            )
+                        }
+
                         if (colorActive) {
                             TextButton(onClick = { state.apply("color", "off"); chooser = null }) {
                                 Text("Вернуть обычный цвет")

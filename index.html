@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ru" data-scene="dark">
+<html lang="ru" data-theme-id="">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#060b08">
-  <meta name="description" content="Удобные заметки 4.0 для Android и Windows: локальные заметки без регистрации, 8 живых сцен, Студия иконки с мини-пейнтом, таблицы с итогами Σ, бесплатные офлайн-плагины, ИИ Алиса и DeepSeek, QR-перенос на ПК.">
+  <meta name="description" content="Удобные заметки 4.0: локальные заметки без регистрации, 8 живых сцен, Студия иконки с мини-пейнтом, таблицы Σ, бесплатные офлайн-плагины, ИИ Алиса и DeepSeek, QR-перенос на ПК.">
   <title>Удобные заметки 4.0 — Living Paper &amp; Glass</title>
 
   <script>
@@ -15,202 +15,29 @@
         typeof window.matchMedia === "function" &&
         window.matchMedia("(pointer: coarse)").matches &&
         !window.matchMedia("(any-pointer: fine)").matches;
-
       document.documentElement.dataset.device = (isMobileUA || isCoarseOnly) ? "mobile" : "desktop";
-
-      const validScenes = ["dark", "zen_koi", "tokyo_rain", "white_jasmine", "silk_sand"];
-      try {
-        const savedScene = localStorage.getItem("notes-site-scene");
-        if (validScenes.includes(savedScene)) {
-          document.documentElement.dataset.scene = savedScene;
-        }
-      } catch (_) {}
     })();
   </script>
 
   <style>
-    @property --bg {
-      syntax: "<color>";
-      inherits: true;
-      initial-value: #060b08;
-    }
-    @property --surface {
-      syntax: "<color>";
-      inherits: true;
-      initial-value: #0c1510;
-    }
-    @property --surface-2 {
-      syntax: "<color>";
-      inherits: true;
-      initial-value: #132219;
-    }
-    @property --text {
-      syntax: "<color>";
-      inherits: true;
-      initial-value: #f2faf4;
-    }
-    @property --text-soft {
-      syntax: "<color>";
-      inherits: true;
-      initial-value: #c2d4c8;
-    }
-    @property --muted {
-      syntax: "<color>";
-      inherits: true;
-      initial-value: #7e9687;
-    }
-    @property --accent {
-      syntax: "<color>";
-      inherits: true;
-      initial-value: #9ef2b8;
-    }
-    @property --accent-2 {
-      syntax: "<color>";
-      inherits: true;
-      initial-value: #56e3c8;
-    }
-    @property --accent-ink {
-      syntax: "<color>";
-      inherits: true;
-      initial-value: #9ef2b8;
-    }
-    @property --accent-contrast {
-      syntax: "<color>";
-      inherits: true;
-      initial-value: #07140c;
-    }
-
     :root {
       color-scheme: dark;
       --bg: #060b08;
       --surface: #0c1510;
       --surface-2: #132219;
-      --glass: rgba(13, 23, 17, 0.72);
-      --glass-strong: rgba(15, 27, 20, 0.88);
-      --border: rgba(158, 242, 184, 0.14);
-      --border-strong: rgba(158, 242, 184, 0.28);
+      --glass: rgba(12, 21, 16, 0.72);
+      --glass-strong: rgba(12, 21, 16, 0.88);
+      --card-overlay: rgba(0, 0, 0, 0.34);
       --text: #f2faf4;
-      --text-soft: #c2d4c8;
-      --muted: #7e9687;
+      --muted: #8aa293;
       --accent: #9ef2b8;
-      --accent-2: #56e3c8;
-      --accent-ink: #9ef2b8;
-      --accent-contrast: #07140c;
-      --shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
-      --shadow-soft: 0 14px 36px rgba(0, 0, 0, 0.34);
+      --accent-contrast: #06130b;
+      --border: rgba(158, 242, 184, 0.22);
+      --border-strong: rgba(158, 242, 184, 0.44);
+      --shadow: 0 28px 80px rgba(0, 0, 0, 0.50);
       --radius-xl: 28px;
       --radius-lg: 22px;
       --radius-md: 15px;
-      transition:
-        --bg 0.55s ease,
-        --surface 0.55s ease,
-        --surface-2 0.55s ease,
-        --text 0.55s ease,
-        --text-soft 0.55s ease,
-        --muted 0.55s ease,
-        --accent 0.55s ease,
-        --accent-2 0.55s ease,
-        --accent-ink 0.55s ease,
-        --accent-contrast 0.55s ease;
-    }
-
-    /* Тема 1: Обычная тёмная (по умолчанию) */
-    :root[data-scene="dark"] {
-      color-scheme: dark;
-      --bg: #060b08;
-      --surface: #0c1510;
-      --surface-2: #14241a;
-      --glass: rgba(12, 21, 16, 0.72);
-      --glass-strong: rgba(14, 25, 19, 0.90);
-      --border: rgba(158, 242, 184, 0.14);
-      --border-strong: rgba(158, 242, 184, 0.30);
-      --text: #f2faf4;
-      --text-soft: #c2d4c8;
-      --muted: #7e9687;
-      --accent: #9ef2b8;
-      --accent-2: #56e3c8;
-      --accent-ink: #9ef2b8;
-      --accent-contrast: #07140c;
-    }
-
-    /* Тема 2: Пруд Кои */
-    :root[data-scene="zen_koi"] {
-      color-scheme: dark;
-      --bg: #050c12;
-      --surface: #0a1721;
-      --surface-2: #102432;
-      --glass: rgba(10, 23, 33, 0.72);
-      --glass-strong: rgba(12, 28, 40, 0.90);
-      --border: rgba(93, 226, 200, 0.16);
-      --border-strong: rgba(255, 159, 104, 0.34);
-      --text: #eef7fa;
-      --text-soft: #bed3de;
-      --muted: #7694a5;
-      --accent: #5de2c8;
-      --accent-2: #ff9f68;
-      --accent-ink: #6eead2;
-      --accent-contrast: #041518;
-    }
-
-    /* Тема 3: Ночной Токио */
-    :root[data-scene="tokyo_rain"] {
-      color-scheme: dark;
-      --bg: #070812;
-      --surface: #0e1124;
-      --surface-2: #161b36;
-      --glass: rgba(14, 17, 36, 0.74);
-      --glass-strong: rgba(18, 22, 46, 0.92);
-      --border: rgba(92, 225, 255, 0.17);
-      --border-strong: rgba(255, 110, 180, 0.35);
-      --text: #f3f5ff;
-      --text-soft: #c4cbe6;
-      --muted: #7e87ab;
-      --accent: #5ce1ff;
-      --accent-2: #ff6eb4;
-      --accent-ink: #6de6ff;
-      --accent-contrast: #06091a;
-    }
-
-    /* Тема 4: Белые цветы (живая бумага) */
-    :root[data-scene="white_jasmine"] {
-      color-scheme: light;
-      --bg: #f6f3ec;
-      --surface: #ffffff;
-      --surface-2: #ebe6db;
-      --glass: rgba(255, 255, 255, 0.76);
-      --glass-strong: rgba(255, 255, 255, 0.94);
-      --border: rgba(44, 88, 63, 0.13);
-      --border-strong: rgba(44, 88, 63, 0.28);
-      --text: #16201a;
-      --text-soft: #3a4c41;
-      --muted: #687b70;
-      --accent: #2f7a53;
-      --accent-2: #b98952;
-      --accent-ink: #246644;
-      --accent-contrast: #ffffff;
-      --shadow: 0 24px 70px rgba(24, 38, 29, 0.09);
-      --shadow-soft: 0 10px 28px rgba(24, 38, 29, 0.06);
-    }
-
-    /* Тема 5: Жемчужный шёлк */
-    :root[data-scene="silk_sand"] {
-      color-scheme: light;
-      --bg: #f4efe8;
-      --surface: #fcf9f5;
-      --surface-2: #eae2d6;
-      --glass: rgba(252, 249, 245, 0.78);
-      --glass-strong: rgba(255, 252, 248, 0.94);
-      --border: rgba(124, 94, 58, 0.14);
-      --border-strong: rgba(124, 94, 58, 0.30);
-      --text: #211a14;
-      --text-soft: #4c4035;
-      --muted: #7e6e5f;
-      --accent: #8f673e;
-      --accent-2: #c59b6d;
-      --accent-ink: #7a5530;
-      --accent-contrast: #fffaf3;
-      --shadow: 0 24px 70px rgba(48, 33, 18, 0.09);
-      --shadow-soft: 0 10px 28px rgba(48, 33, 18, 0.06);
     }
 
     * { box-sizing: border-box; }
@@ -227,6 +54,7 @@
       font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       line-height: 1.55;
       -webkit-font-smoothing: antialiased;
+      transition: background-color 0.45s ease, color 0.45s ease;
     }
 
     a { color: inherit; }
@@ -237,62 +65,27 @@
       margin-inline: auto;
     }
 
-    /* Живой фон сцен (Paper & Glass) */
-    .scene-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: -3;
-      overflow: hidden;
-      pointer-events: none;
-    }
-
-    .scene-orb {
-      position: absolute;
-      border-radius: 50%;
-      filter: blur(110px);
-      opacity: 0.34;
-      will-change: transform;
-      animation: orb-drift 22s ease-in-out infinite alternate;
-    }
-
-    .scene-orb.orb-a {
-      top: -18%;
-      right: -10%;
-      width: 54vw;
-      height: 54vw;
-      min-width: 320px;
-      min-height: 320px;
-      background: radial-gradient(circle, color-mix(in srgb, var(--accent) 48%, transparent), transparent 68%);
-    }
-
-    .scene-orb.orb-b {
-      bottom: -20%;
-      left: -12%;
-      width: 48vw;
-      height: 48vw;
-      min-width: 300px;
-      min-height: 300px;
-      background: radial-gradient(circle, color-mix(in srgb, var(--accent-2) 38%, transparent), transparent 70%);
-      animation-duration: 28s;
-      animation-delay: -8s;
-    }
-
-    :root[data-scene="white_jasmine"] .scene-orb,
-    :root[data-scene="silk_sand"] .scene-orb {
-      opacity: 0.24;
-    }
-
-    /* Бумажная сетка + зерно */
-    .paper-grid {
+    .scene-ambient {
       position: fixed;
       inset: 0;
       z-index: -2;
       pointer-events: none;
+      background:
+        radial-gradient(ellipse 65% 50% at 82% 8%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%),
+        radial-gradient(ellipse 55% 45% at 12% 88%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 72%);
+      transition: background 0.5s ease;
+    }
+
+    .paper-grid {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
       background-image:
-        linear-gradient(color-mix(in srgb, var(--accent-ink) 4.5%, transparent) 1px, transparent 1px),
-        linear-gradient(90deg, color-mix(in srgb, var(--accent-ink) 4.5%, transparent) 1px, transparent 1px);
+        linear-gradient(color-mix(in srgb, var(--accent) 5%, transparent) 1px, transparent 1px),
+        linear-gradient(90deg, color-mix(in srgb, var(--accent) 5%, transparent) 1px, transparent 1px);
       background-size: 52px 52px;
-      mask-image: radial-gradient(ellipse at 50% 25%, black 22%, transparent 82%);
+      mask-image: radial-gradient(ellipse at 50% 25%, black 20%, transparent 82%);
     }
 
     .scroll-progress {
@@ -302,7 +95,7 @@
       z-index: 100;
       height: 2.5px;
       width: 0%;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      background: var(--accent);
       pointer-events: none;
     }
 
@@ -313,7 +106,7 @@
       z-index: 50;
       backdrop-filter: blur(22px) saturate(145%);
       -webkit-backdrop-filter: blur(22px) saturate(145%);
-      background: color-mix(in srgb, var(--bg) 74%, transparent);
+      background: color-mix(in srgb, var(--bg) 76%, transparent);
       border-bottom: 1px solid var(--border);
       transition: background-color 0.45s ease, border-color 0.45s ease;
     }
@@ -323,13 +116,13 @@
       min-height: 74px;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
     }
 
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 11px;
+      gap: 10px;
       text-decoration: none;
       font-weight: 780;
       font-size: 14px;
@@ -343,45 +136,36 @@
       height: 36px;
       place-items: center;
       border-radius: 11px;
-      background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 26%, transparent), color-mix(in srgb, var(--accent-2) 14%, transparent));
+      background: color-mix(in srgb, var(--accent) 18%, var(--surface));
       border: 1px solid var(--border-strong);
-      color: var(--accent-ink);
-      box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 18%, transparent);
-      transition: transform 0.3s cubic-bezier(.2,.8,.3,1);
-    }
-
-    .brand:hover .brand-icon {
-      transform: scale(1.06) rotate(-4deg);
+      color: var(--accent);
     }
 
     .brand-ver {
       padding: 2px 7px;
       border-radius: 99px;
       border: 1px solid var(--border);
-      background: color-mix(in srgb, var(--accent) 10%, transparent);
-      color: var(--accent-ink);
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      color: var(--accent);
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 750;
     }
 
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 20px;
+      gap: 18px;
       font-size: 13.5px;
       font-weight: 560;
-      color: var(--text-soft);
+      color: var(--muted);
     }
 
     .nav-links a {
       text-decoration: none;
-      transition: color 0.2s ease;
       white-space: nowrap;
+      transition: color 0.2s ease;
     }
-
-    .nav-links a:hover {
-      color: var(--accent-ink);
-    }
+    .nav-links a:hover { color: var(--text); }
 
     .scene-switcher {
       display: flex;
@@ -407,18 +191,16 @@
       background: transparent;
       color: var(--muted);
       font-size: 12px;
-      font-weight: 620;
+      font-weight: 640;
       white-space: nowrap;
       cursor: pointer;
-      transition: background-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
+      transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .scene-pill:hover {
-      color: var(--text);
-    }
+    .scene-pill:hover { color: var(--text); }
 
     .scene-pill[aria-pressed="true"] {
-      background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+      background: color-mix(in srgb, var(--accent) 18%, var(--surface));
       color: var(--text);
       box-shadow: inset 0 0 0 1px var(--border-strong);
     }
@@ -428,10 +210,10 @@
       height: 9px;
       border-radius: 50%;
       flex: 0 0 auto;
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.26);
     }
 
-    /* Общие стили секций */
+    /* Общие стили */
     section {
       padding-block: 56px;
       scroll-margin-top: 84px;
@@ -450,7 +232,7 @@
       align-items: center;
       gap: 8px;
       margin-bottom: 10px;
-      color: var(--accent-ink);
+      color: var(--accent);
       font-size: 11.5px;
       font-weight: 740;
       letter-spacing: 0.14em;
@@ -460,7 +242,7 @@
     .kicker-line {
       width: 22px;
       height: 1.5px;
-      background: var(--accent-ink);
+      background: var(--accent);
     }
 
     h1, h2, h3 {
@@ -475,9 +257,9 @@
     }
 
     .section-sub {
-      max-width: 540px;
+      max-width: 560px;
       margin: 10px 0 0;
-      color: var(--text-soft);
+      color: var(--muted);
       font-size: 15.5px;
     }
 
@@ -489,28 +271,24 @@
       border-radius: 99px;
       border: 1px solid var(--border);
       background: var(--glass);
-      color: var(--text-soft);
+      color: var(--text);
       font-size: 12px;
       font-weight: 620;
       white-space: nowrap;
     }
 
-    /* Стеклянная карточка */
     .glass-card {
       position: relative;
       border: 1px solid var(--border);
       border-radius: var(--radius-xl);
-      background: linear-gradient(155deg, color-mix(in srgb, var(--surface-2) 55%, var(--surface)), var(--surface));
+      background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 6%, var(--surface)), var(--surface));
       box-shadow: var(--shadow);
       overflow: hidden;
-      transition: transform 0.28s cubic-bezier(.2,.8,.3,1), border-color 0.28s ease;
+      transition: border-color 0.25s ease, background 0.45s ease;
     }
 
-    .glass-card:hover {
-      border-color: var(--border-strong);
-    }
+    .glass-card:hover { border-color: var(--border-strong); }
 
-    /* Кнопки */
     .btn {
       display: inline-flex;
       align-items: center;
@@ -526,20 +304,16 @@
       cursor: pointer;
       transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, filter 0.2s ease;
     }
-
     .btn:active { transform: scale(0.98); }
 
     .btn-primary {
-      background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 72%, var(--accent-2)));
+      background: var(--accent);
       color: var(--accent-contrast);
-      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-      box-shadow: 0 12px 30px color-mix(in srgb, var(--accent) 26%, transparent);
+      box-shadow: 0 12px 30px color-mix(in srgb, var(--accent) 28%, transparent);
     }
-
     .btn-primary:hover {
       transform: translateY(-2px);
-      filter: brightness(1.05);
-      box-shadow: 0 16px 38px color-mix(in srgb, var(--accent) 34%, transparent);
+      filter: brightness(1.06);
     }
 
     .btn-glass {
@@ -548,11 +322,10 @@
       color: var(--text);
       backdrop-filter: blur(12px);
     }
-
     .btn-glass:hover {
       transform: translateY(-2px);
       border-color: var(--border-strong);
-      background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+      background: color-mix(in srgb, var(--accent) 12%, var(--surface));
     }
 
     .btn-sm {
@@ -565,10 +338,10 @@
     /* HERO */
     .hero {
       display: grid;
-      grid-template-columns: 1.04fr 0.96fr;
+      grid-template-columns: 1.02fr 0.98fr;
       align-items: center;
       gap: 44px;
-      padding-block: 42px 64px;
+      padding-block: 40px 62px;
     }
 
     .hero-badges {
@@ -576,7 +349,7 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 10px;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
 
     .live-badge {
@@ -586,18 +359,17 @@
       padding: 6px 12px;
       border-radius: 99px;
       border: 1px solid var(--border-strong);
-      background: color-mix(in srgb, var(--accent) 10%, var(--surface));
-      color: var(--accent-ink);
+      background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+      color: var(--accent);
       font-size: 11.5px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
+      font-weight: 720;
     }
 
     .live-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: var(--accent-ink);
+      background: var(--accent);
       box-shadow: 0 0 10px var(--accent);
       animation: pulse-dot 2s ease-in-out infinite;
     }
@@ -608,37 +380,31 @@
       line-height: 0.98;
     }
 
-    .hero-accent {
-      display: inline-block;
-      background: linear-gradient(110deg, var(--accent-ink), var(--accent-2));
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
+    .hero-accent { color: var(--accent); }
 
     .hero-lead {
       max-width: 530px;
       margin: 22px 0 0;
-      color: var(--text-soft);
-      font-size: 17px;
-      line-height: 1.68;
+      color: var(--muted);
+      font-size: 16.5px;
+      line-height: 1.66;
     }
 
     .hero-cta {
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
-      margin-top: 30px;
+      margin-top: 28px;
     }
 
     .hero-trust {
       display: flex;
       flex-wrap: wrap;
       gap: 18px;
-      margin-top: 26px;
+      margin-top: 24px;
       color: var(--muted);
       font-size: 13px;
-      font-weight: 550;
+      font-weight: 560;
     }
 
     .hero-trust span {
@@ -646,13 +412,9 @@
       align-items: center;
       gap: 7px;
     }
+    .hero-trust svg { color: var(--accent); flex: 0 0 auto; }
 
-    .hero-trust svg {
-      color: var(--accent-ink);
-      flex: 0 0 auto;
-    }
-
-    /* Интерактивный телефон в Hero */
+    /* Превью телефона в Hero с реальным Canvas из NoteThemeArtwork.kt */
     .phone-stage {
       position: relative;
       display: grid;
@@ -661,8 +423,8 @@
 
     .phone-glow {
       position: absolute;
-      width: 340px;
-      height: 340px;
+      width: 350px;
+      height: 350px;
       border-radius: 50%;
       background: radial-gradient(circle, color-mix(in srgb, var(--accent) 26%, transparent), transparent 68%);
       filter: blur(28px);
@@ -674,9 +436,9 @@
       width: min(100%, 360px);
       border-radius: 36px;
       padding: 12px;
-      background: linear-gradient(160deg, color-mix(in srgb, var(--surface-2) 85%, var(--accent) 12%), var(--surface));
+      background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface));
       border: 1px solid var(--border-strong);
-      box-shadow: var(--shadow), 0 0 50px color-mix(in srgb, var(--accent) 12%, transparent);
+      box-shadow: var(--shadow);
     }
 
     .phone-screen {
@@ -688,21 +450,14 @@
       flex-direction: column;
       background: var(--bg);
       border: 1px solid var(--border);
-      transition: background 0.45s ease;
     }
 
-    /* Процедурный арт внутри экрана телефона для каждой сцены */
-    .phone-art {
+    #phone-theme-canvas {
       position: absolute;
       inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      overflow: hidden;
-    }
-
-    .phone-art svg {
       width: 100%;
       height: 100%;
+      z-index: 0;
       display: block;
     }
 
@@ -713,9 +468,9 @@
       pointer-events: none;
       background: linear-gradient(
         to bottom,
-        color-mix(in srgb, var(--bg) 56%, transparent) 0%,
-        color-mix(in srgb, var(--bg) 28%, transparent) 45%,
-        color-mix(in srgb, var(--bg) 78%, transparent) 100%
+        color-mix(in srgb, var(--bg) 52%, transparent) 0%,
+        color-mix(in srgb, var(--bg) 22%, transparent) 44%,
+        color-mix(in srgb, var(--bg) 68%, transparent) 100%
       );
     }
 
@@ -731,9 +486,7 @@
 
     .phone-mode-bar {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       padding: 4px;
       border-radius: 14px;
       background: var(--glass-strong);
@@ -765,9 +518,7 @@
       flex: 1;
       min-height: 0;
     }
-    .phone-view.is-active {
-      display: flex;
-    }
+    .phone-view.is-active { display: flex; }
 
     .phone-header {
       display: flex;
@@ -798,7 +549,6 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
       padding: 9px 12px;
       border-radius: 13px;
       background: var(--glass-strong);
@@ -825,7 +575,7 @@
     .mini-note-card {
       padding: 12px;
       border-radius: 16px;
-      background: var(--glass-strong);
+      background: var(--card-overlay);
       border: 1px solid var(--border);
       backdrop-filter: blur(12px);
       cursor: pointer;
@@ -846,7 +596,7 @@
 
     .mini-note-title {
       font-size: 13.5px;
-      font-weight: 740;
+      font-weight: 760;
       color: var(--text);
     }
 
@@ -856,15 +606,15 @@
       gap: 4px;
       padding: 2px 7px;
       border-radius: 99px;
-      background: color-mix(in srgb, var(--accent) 15%, transparent);
-      color: var(--accent-ink);
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+      color: var(--accent);
       font-size: 10px;
-      font-weight: 700;
+      font-weight: 720;
     }
 
     .mini-note-body {
       font-size: 12px;
-      color: var(--text-soft);
+      color: var(--muted);
       line-height: 1.45;
     }
 
@@ -872,14 +622,14 @@
       height: 5px;
       margin-top: 8px;
       border-radius: 99px;
-      background: color-mix(in srgb, var(--accent-ink) 16%, transparent);
+      background: color-mix(in srgb, var(--accent) 20%, transparent);
       overflow: hidden;
     }
     .mini-progress > span {
       display: block;
       height: 100%;
       width: 66%;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      background: var(--accent);
       border-radius: inherit;
     }
 
@@ -895,11 +645,10 @@
       background: var(--accent);
       color: var(--accent-contrast);
       border: 0;
-      box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 42%, transparent);
+      box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 44%, transparent);
       cursor: pointer;
     }
 
-    /* Режим "В заметке" внутри телефона */
     .editor-sheet {
       flex: 1;
       display: flex;
@@ -907,22 +656,17 @@
       gap: 10px;
       padding: 13px;
       border-radius: 18px;
-      background: var(--glass-strong);
+      background: var(--card-overlay);
+      backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       overflow-y: auto;
       scrollbar-width: none;
     }
     .editor-sheet::-webkit-scrollbar { display: none; }
 
-    .editor-title {
-      font-size: 15px;
-      font-weight: 800;
-    }
+    .editor-title { font-size: 15px; font-weight: 800; }
 
-    .editor-checklist {
-      display: grid;
-      gap: 6px;
-    }
+    .editor-checklist { display: grid; gap: 6px; }
 
     .check-item {
       display: flex;
@@ -930,19 +674,18 @@
       gap: 8px;
       padding: 6px 8px;
       border-radius: 10px;
-      background: color-mix(in srgb, var(--bg) 42%, transparent);
+      background: color-mix(in srgb, var(--bg) 35%, transparent);
       border: 1px solid var(--border);
       font-size: 12px;
       cursor: pointer;
       text-align: left;
-      transition: background-color 0.2s ease;
     }
 
     .check-box {
       width: 15px;
       height: 15px;
       border-radius: 5px;
-      border: 1.5px solid var(--accent-ink);
+      border: 1.5px solid var(--accent);
       display: grid;
       place-items: center;
       flex: 0 0 auto;
@@ -951,7 +694,6 @@
     .check-item.is-done .check-box {
       background: var(--accent);
       color: var(--accent-contrast);
-      border-color: var(--accent);
     }
 
     .check-item.is-done span:last-child {
@@ -975,12 +717,12 @@
     .mini-table th {
       color: var(--muted);
       font-weight: 700;
-      background: color-mix(in srgb, var(--accent) 8%, transparent);
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
     }
     .mini-table tr:last-child td {
       border-bottom: 0;
       font-weight: 800;
-      color: var(--accent-ink);
+      color: var(--accent);
     }
 
     .editor-dock {
@@ -998,7 +740,7 @@
       padding: 7px 8px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+      background: color-mix(in srgb, var(--accent) 12%, var(--surface));
       color: var(--text);
       font-size: 11px;
       font-weight: 660;
@@ -1008,13 +750,13 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       margin-top: 12px;
       font-size: 12px;
       color: var(--muted);
     }
 
-    /* Мини-демо Клавиатура -> заметка */
+    /* Мини-демо клавиатуры */
     .kbd-demo-card {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1027,9 +769,9 @@
       position: relative;
       padding: 22px;
       border-radius: var(--radius-lg);
-      background: color-mix(in srgb, var(--bg) 55%, var(--surface));
+      background: color-mix(in srgb, var(--bg) 52%, var(--surface));
       border: 1px solid var(--border);
-      min-height: 220px;
+      min-height: 215px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -1042,7 +784,7 @@
       border-radius: 15px;
       background: var(--glass-strong);
       border: 1px solid var(--border-strong);
-      min-height: 76px;
+      min-height: 74px;
     }
 
     .kbd-note-label {
@@ -1050,13 +792,13 @@
       font-weight: 720;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: var(--accent-ink);
+      color: var(--accent);
       margin-bottom: 6px;
     }
 
     .kbd-typed-text {
       font-size: 15px;
-      font-weight: 650;
+      font-weight: 660;
       color: var(--text);
       min-height: 24px;
     }
@@ -1065,7 +807,7 @@
       display: inline-block;
       width: 2px;
       height: 16px;
-      background: var(--accent-ink);
+      background: var(--accent);
       vertical-align: -2px;
       margin-left: 2px;
       animation: blink 1s step-end infinite;
@@ -1083,8 +825,8 @@
       place-items: center;
       border-radius: 8px;
       border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text-soft);
+      background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+      color: var(--text);
       font-size: 12px;
       font-weight: 700;
       transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
@@ -1094,7 +836,6 @@
       background: var(--accent);
       color: var(--accent-contrast);
       transform: translateY(-3px);
-      box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 40%, transparent);
     }
 
     .flying-glyph {
@@ -1102,11 +843,11 @@
       pointer-events: none;
       font-size: 14px;
       font-weight: 800;
-      color: var(--accent-ink);
+      color: var(--accent);
       z-index: 4;
     }
 
-    /* Хаб фонов и 8 сцен */
+    /* Хаб фонов и 8 сцен из NoteThemeArtwork.kt */
     .scenes-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -1118,14 +859,15 @@
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      min-height: 176px;
-      padding: 16px;
+      min-height: 218px;
+      padding: 15px;
       border-radius: var(--radius-lg);
       border: 1px solid var(--border);
       overflow: hidden;
       text-align: left;
       cursor: pointer;
-      transition: transform 0.25s ease, border-color 0.25s ease;
+      background: var(--surface);
+      transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
     }
 
     .scene-tile:hover {
@@ -1133,21 +875,44 @@
       border-color: var(--border-strong);
     }
 
-    .scene-tile-bg {
+    .scene-tile.is-selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 42%, transparent);
+    }
+
+    .scene-tile-canvas {
       position: absolute;
       inset: 0;
+      width: 100%;
+      height: 100%;
       z-index: 0;
+      display: block;
     }
 
     .scene-tile-scrim {
       position: absolute;
       inset: 0;
       z-index: 1;
-      background: linear-gradient(to top, rgba(6, 10, 14, 0.86) 10%, rgba(6, 10, 14, 0.18) 70%);
+      background: linear-gradient(to top, rgba(4, 8, 12, 0.88) 8%, rgba(4, 8, 12, 0.25) 56%, transparent 100%);
     }
 
     .scene-tile.is-paper .scene-tile-scrim {
-      background: linear-gradient(to top, rgba(250, 246, 238, 0.92) 16%, rgba(250, 246, 238, 0.15) 75%);
+      background: linear-gradient(to top, rgba(247, 243, 237, 0.94) 16%, rgba(247, 243, 237, 0.22) 60%, transparent 100%);
+    }
+
+    .scene-tile-badge {
+      position: absolute;
+      top: 11px;
+      left: 11px;
+      z-index: 2;
+      padding: 3px 8px;
+      border-radius: 7px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: rgba(20, 15, 8, 0.78);
+      border: 1px solid rgba(245, 196, 81, 0.75);
+      color: #f5c451;
     }
 
     .scene-tile-info {
@@ -1157,25 +922,20 @@
 
     .scene-tile-name {
       display: block;
-      font-size: 15px;
-      font-weight: 760;
+      font-size: 15.5px;
+      font-weight: 780;
       color: #f6faf7;
     }
-
-    .scene-tile.is-paper .scene-tile-name {
-      color: #1c241e;
-    }
+    .scene-tile.is-paper .scene-tile-name { color: #1a251e; }
 
     .scene-tile-meta {
       display: block;
-      margin-top: 3px;
+      margin-top: 4px;
       font-size: 11.5px;
-      color: rgba(240, 248, 244, 0.78);
+      line-height: 1.4;
+      color: rgba(240, 248, 244, 0.82);
     }
-
-    .scene-tile.is-paper .scene-tile-meta {
-      color: #4f5c52;
-    }
+    .scene-tile.is-paper .scene-tile-meta { color: #4e5d52; }
 
     .custom-media-banner {
       margin-top: 16px;
@@ -1190,7 +950,7 @@
       gap: 16px;
     }
 
-    /* Студия иконки (Мини-пейнт + SweepGradient) */
+    /* Студия иконки */
     .studio-grid {
       display: grid;
       grid-template-columns: 0.92fr 1.08fr;
@@ -1203,16 +963,15 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
     }
 
     .squircle-frame {
-      position: relative;
       width: 210px;
       height: 210px;
       border-radius: 54px;
       padding: 3px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.34);
       border: 1px solid rgba(255, 255, 255, 0.25);
       overflow: hidden;
       touch-action: none;
@@ -1227,20 +986,10 @@
       touch-action: none;
     }
 
-    .studio-controls {
-      display: grid;
-      gap: 16px;
-    }
-
-    .control-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
+    .studio-controls { display: grid; gap: 16px; }
+    .control-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .control-label {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 720;
       color: var(--muted);
       text-transform: uppercase;
@@ -1256,25 +1005,18 @@
       padding: 8px 13px;
       border-radius: 11px;
       border: 1px solid var(--border);
-      background: color-mix(in srgb, var(--surface-2) 60%, var(--surface));
-      color: var(--text-soft);
+      background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+      color: var(--text);
       font-size: 12.5px;
       font-weight: 660;
       cursor: pointer;
-      transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
     }
-
     .chip-btn[aria-pressed="true"] {
-      border-color: var(--accent-ink);
-      background: color-mix(in srgb, var(--accent) 18%, var(--surface));
-      color: var(--text);
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 22%, var(--surface));
     }
 
-    .grad-dot {
-      width: 13px;
-      height: 13px;
-      border-radius: 50%;
-    }
+    .grad-dot { width: 13px; height: 13px; border-radius: 50%; }
 
     /* Bento-сетка возможностей */
     .bento-grid {
@@ -1298,33 +1040,17 @@
     .bento-visual {
       padding: 18px;
       border-radius: 18px;
-      background: color-mix(in srgb, var(--bg) 52%, var(--surface));
+      background: color-mix(in srgb, var(--bg) 48%, var(--surface));
       border: 1px solid var(--border);
       min-height: 162px;
       display: grid;
       place-items: center;
     }
 
-    .bento-card h3 {
-      font-size: 21px;
-      font-weight: 780;
-      margin-bottom: 8px;
-    }
+    .bento-card h3 { font-size: 21px; font-weight: 780; margin-bottom: 8px; }
+    .bento-card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.62; }
 
-    .bento-card p {
-      margin: 0;
-      color: var(--text-soft);
-      font-size: 14px;
-      line-height: 1.62;
-    }
-
-    .plugin-chips {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-    }
-
+    .plugin-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
     .plugin-chip {
       display: inline-flex;
       align-items: center;
@@ -1334,9 +1060,9 @@
       border: 1px solid var(--border);
       background: var(--glass-strong);
       font-size: 12.5px;
-      font-weight: 650;
+      font-weight: 660;
     }
-    .plugin-chip svg { color: var(--accent-ink); }
+    .plugin-chip svg { color: var(--accent); }
 
     .ai-qr-box {
       width: 100%;
@@ -1345,16 +1071,12 @@
       gap: 14px;
       align-items: center;
     }
-
-    .ai-list {
-      display: grid;
-      gap: 8px;
-    }
-
+    .ai-list { display: grid; gap: 8px; }
     .ai-pill {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       padding: 9px 12px;
       border-radius: 12px;
       border: 1px solid var(--border);
@@ -1362,7 +1084,11 @@
       font-size: 12.5px;
       font-weight: 680;
     }
-
+    .ai-pill-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
     .qr-preview {
       width: 96px;
       height: 96px;
@@ -1375,70 +1101,29 @@
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
     }
 
-    /* Таблица сравнения Бесплатно vs Заметки+ */
-    .compare-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 20px;
-    }
-
-    .plan-card {
-      padding: 30px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
+    /* Таблица сравнения */
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .plan-card { padding: 30px; display: flex; flex-direction: column; gap: 18px; }
     .plan-card.is-plus {
       border-color: var(--border-strong);
-      background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 10%, var(--surface-2)), var(--surface));
+      background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 12%, var(--surface)), var(--surface));
     }
-
-    .plan-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .plan-title {
-      font-size: 24px;
-      font-weight: 820;
-    }
-
+    .plan-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .plan-title { font-size: 24px; font-weight: 820; }
     .plan-badge {
       padding: 5px 11px;
       border-radius: 99px;
       font-size: 11px;
       font-weight: 740;
       border: 1px solid var(--border-strong);
-      color: var(--accent-ink);
+      color: var(--accent);
       background: color-mix(in srgb, var(--accent) 12%, transparent);
     }
+    .plan-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 11px; }
+    .plan-list li { display: flex; align-items: flex-start; gap: 10px; font-size: 14.5px; color: var(--muted); }
+    .plan-list svg { color: var(--accent); margin-top: 2px; flex: 0 0 auto; }
 
-    .plan-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: grid;
-      gap: 11px;
-    }
-
-    .plan-list li {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      font-size: 14.5px;
-      color: var(--text-soft);
-    }
-
-    .plan-list svg {
-      color: var(--accent-ink);
-      margin-top: 2px;
-      flex: 0 0 auto;
-    }
-
-    /* Блок скачивания и экосистема */
+    /* Блок скачивания */
     .download-hub {
       padding: 34px;
       display: grid;
@@ -1446,27 +1131,14 @@
       gap: 28px;
       align-items: center;
     }
-
-    .download-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 11px;
-      margin-top: 22px;
-    }
-
-    .download-facts {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-    }
-
+    .download-actions { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 22px; }
+    .download-facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
     .fact-box {
       padding: 15px 16px;
       border-radius: 16px;
       border: 1px solid var(--border);
-      background: color-mix(in srgb, var(--bg) 45%, var(--surface));
+      background: color-mix(in srgb, var(--bg) 42%, var(--surface));
     }
-
     .fact-label {
       display: block;
       font-size: 11px;
@@ -1476,12 +1148,7 @@
       color: var(--muted);
       margin-bottom: 4px;
     }
-
-    .fact-val {
-      font-size: 16px;
-      font-weight: 780;
-      color: var(--text);
-    }
+    .fact-val { font-size: 15.5px; font-weight: 780; color: var(--text); }
 
     .ecosystem-strip {
       margin-top: 18px;
@@ -1495,14 +1162,8 @@
       justify-content: space-between;
       gap: 16px;
     }
+    .eco-links { display: flex; flex-wrap: wrap; gap: 10px; }
 
-    .eco-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    /* Подвал */
     footer {
       display: flex;
       flex-wrap: wrap;
@@ -1514,112 +1175,25 @@
       color: var(--muted);
       font-size: 12.5px;
     }
+    footer a { text-decoration: none; transition: color 0.2s ease; }
+    footer a:hover { color: var(--accent); }
+    .footer-links { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
 
-    footer a {
-      text-decoration: none;
-      color: var(--text-soft);
-      transition: color 0.2s ease;
-    }
-
-    footer a:hover { color: var(--accent-ink); }
-
-    .footer-links {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 18px;
-    }
-
-    /* Песочница букв */
-    .sandbox-toggle {
-      position: relative;
-      z-index: 10001;
-      min-height: 34px;
-      padding: 0 12px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: var(--surface);
-      color: var(--text-soft);
-      font-size: 11.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .sandbox-toggle:hover { border-color: var(--accent-ink); }
-    :root.sandbox-active .sandbox-toggle {
-      border-color: var(--accent-ink);
-      color: var(--accent-ink);
-    }
-
-    .sandbox-status {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-    }
-
-    :root.sandbox-active .sandbox-letter {
-      display: inline-block;
-      cursor: grab;
-      user-select: none;
-      touch-action: none;
-    }
-    :root.sandbox-active .sandbox-letter.is-detached { visibility: hidden !important; }
-
-    .sandbox-ghost {
-      position: fixed;
-      z-index: 10000;
-      top: 0;
-      left: 0;
-      display: grid;
-      place-items: center;
-      pointer-events: auto;
-      cursor: grab;
-      touch-action: none;
-      white-space: pre;
-      user-select: none;
-      transform-origin: center;
-      will-change: transform;
-    }
-    .sandbox-ghost.is-pinned {
-      text-decoration: underline;
-      text-decoration-color: var(--accent-ink);
-      text-decoration-thickness: 2px;
-    }
-
-    /* Появление при скролле */
     .reveal {
       opacity: 0;
-      transform: translateY(20px);
-      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(.16,1,.3,1);
+      transform: translateY(18px);
+      transition: opacity 0.55s ease, transform 0.55s cubic-bezier(.16,1,.3,1);
     }
-    .reveal.is-visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    .reveal.is-visible { opacity: 1; transform: translateY(0); }
 
-    @keyframes orb-drift {
-      from { transform: translate3d(0, 0, 0) scale(1); }
-      to   { transform: translate3d(4%, 6%, 0) scale(1.1); }
-    }
-    @keyframes pulse-dot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.8); }
-    }
-    @keyframes blink {
-      50% { opacity: 0; }
-    }
+    @keyframes pulse-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.8); } }
+    @keyframes blink { 50% { opacity: 0; } }
 
-    /* Оптимизация для мобильных устройств */
-    :root[data-device="mobile"] .scene-backdrop,
-    :root[data-device="mobile"] .paper-grid {
-      display: none;
-    }
+    :root[data-device="mobile"] .paper-grid { display: none; }
     :root[data-device="mobile"] .topbar-wrap,
     :root[data-device="mobile"] .btn-glass,
-    :root[data-device="mobile"] .mini-note-card {
+    :root[data-device="mobile"] .mini-note-card,
+    :root[data-device="mobile"] .editor-sheet {
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
@@ -1629,19 +1203,14 @@
 
     @media (max-width: 1020px) {
       .nav-links { display: none; }
-      .hero, .kbd-demo-card, .studio-grid, .download-hub, .compare-grid {
-        grid-template-columns: 1fr;
-      }
+      .hero, .kbd-demo-card, .studio-grid, .download-hub, .compare-grid { grid-template-columns: 1fr; }
       .scenes-grid { grid-template-columns: repeat(2, 1fr); }
       .span-7, .span-5, .span-6 { grid-column: span 12; }
     }
 
     @media (max-width: 640px) {
       .container { width: min(100% - 28px, 1180px); }
-      .topbar {
-        flex-wrap: wrap;
-        padding-block: 10px;
-      }
+      .topbar { flex-wrap: wrap; padding-block: 10px; }
       .scene-switcher { width: 100%; }
       .scenes-grid { grid-template-columns: 1fr; }
       .ai-qr-box { grid-template-columns: 1fr; }
@@ -1662,10 +1231,7 @@
   </style>
 </head>
 <body>
-  <div class="scene-backdrop" aria-hidden="true">
-    <div class="scene-orb orb-a"></div>
-    <div class="scene-orb orb-b"></div>
-  </div>
+  <div class="scene-ambient" aria-hidden="true"></div>
   <div class="paper-grid" aria-hidden="true"></div>
   <div class="scroll-progress" aria-hidden="true"></div>
 
@@ -1682,29 +1248,29 @@
         <span class="brand-ver">4.0</span>
       </a>
 
-      <nav class="nav-links" aria-label="Навигация по странице">
-        <a href="#scenes">Сцены</a>
+      <nav class="nav-links" aria-label="Навигация">
+        <a href="#scenes">8 сцен</a>
         <a href="#studio">Студия иконки</a>
-        <a href="#features">Редактор и плагины</a>
+        <a href="#features">Редактор</a>
         <a href="#plans">Заметки +</a>
         <a href="#download">Скачать</a>
       </nav>
 
-      <div class="scene-switcher" role="group" aria-label="Переключатель темы сайта и приложения">
-        <button class="scene-pill" type="button" data-scene-pick="dark" aria-pressed="true">
-          <span class="scene-dot" style="background:#9ef2b8"></span>Тёмная
+      <div class="scene-switcher" role="group" aria-label="Быстрый выбор темы">
+        <button class="scene-pill" type="button" data-theme-pick="" aria-pressed="true">
+          <span class="scene-dot" style="background:#9ef2b8"></span>Обычная
         </button>
-        <button class="scene-pill" type="button" data-scene-pick="zen_koi" aria-pressed="false">
-          <span class="scene-dot" style="background:linear-gradient(135deg,#5de2c8,#ff9f68)"></span>Пруд Кои
+        <button class="scene-pill" type="button" data-theme-pick="zen_koi" aria-pressed="false">
+          <span class="scene-dot" style="background:linear-gradient(135deg,#072225,#FF8F63)"></span>Пруд Кои
         </button>
-        <button class="scene-pill" type="button" data-scene-pick="tokyo_rain" aria-pressed="false">
-          <span class="scene-dot" style="background:linear-gradient(135deg,#5ce1ff,#ff6eb4)"></span>Ночной Токио
+        <button class="scene-pill" type="button" data-theme-pick="tokyo_rain" aria-pressed="false">
+          <span class="scene-dot" style="background:linear-gradient(135deg,#38BDF8,#EC4899)"></span>Ночной Токио
         </button>
-        <button class="scene-pill" type="button" data-scene-pick="white_jasmine" aria-pressed="false">
-          <span class="scene-dot" style="background:#f6f3ec;border-color:#2f7a53"></span>Белые цветы
+        <button class="scene-pill" type="button" data-theme-pick="white_jasmine" aria-pressed="false">
+          <span class="scene-dot" style="background:#EAF0EC;border-color:#4F8765"></span>Белые цветы
         </button>
-        <button class="scene-pill" type="button" data-scene-pick="silk_sand" aria-pressed="false">
-          <span class="scene-dot" style="background:#e7d8c3;border-color:#8f673e"></span>Жемчужный шёлк
+        <button class="scene-pill" type="button" data-theme-pick="silk_sand" aria-pressed="false">
+          <span class="scene-dot" style="background:#F3EFEA;border-color:#8C735B"></span>Жемчужный шёлк
         </button>
       </div>
     </header>
@@ -1719,7 +1285,7 @@
             <span class="live-dot" aria-hidden="true"></span>
             Версия 4.0 · Living Paper &amp; Glass
           </span>
-          <span class="pill-tag">Android + Windows</span>
+          <span class="pill-tag">Android · ПК (скоро)</span>
         </div>
 
         <h1 id="hero-title">
@@ -1728,7 +1294,7 @@
         </h1>
 
         <p class="hero-lead">
-          Локальный блокнот без обязательной регистрации: 8 анимированных сцен и свои фото/GIF/MP4 на фон, Студия иконки с мини-пейнтом, таблицы с итогами Σ, бесплатные офлайн-плагины, ИИ Алиса и DeepSeek и перенос на ПК по QR.
+          Локальный блокнот без обязательной регистрации: 8 анимированных сцен из приложения и свои фото/GIF/MP4 на фон, Студия иконки с мини-пейнтом, таблицы Σ, бесплатные офлайн-плагины, ИИ Алиса и DeepSeek и перенос на ПК по QR.
         </p>
 
         <div class="hero-cta">
@@ -1736,20 +1302,20 @@
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            Скачать версию 4.0
+            Скачать APK 4.0
           </a>
           <a class="btn btn-glass" href="https://t.me/udobnizametki" target="_blank" rel="noopener">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M21 4 3.5 11.2c-.8.3-.8 1.4.1 1.7l4.4 1.4 1.7 5.2c.2.7 1.1.9 1.6.4l2.5-2.5 4.6 3.4c.6.4 1.5.1 1.7-.7L22.5 5.2C22.7 4.4 21.8 3.7 21 4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
             </svg>
-            Канал проекта
+            Telegram-канал
           </a>
         </div>
 
         <div class="hero-trust">
           <span>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 4 7v5c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V7l-8-4Z" stroke="currentColor" stroke-width="2"/></svg>
-            Все данные на устройстве
+            Хранение на устройстве
           </span>
           <span>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/></svg>
@@ -1757,26 +1323,25 @@
           </span>
           <span>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="2"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z" fill="currentColor"/></svg>
-            Офлайн QR на ПК
+            Офлайн Wi-Fi QR
           </span>
         </div>
       </div>
 
-      <!-- Живой превью-экран телефона -->
+      <!-- Живой телефон с точным Canvas из NoteThemeArtwork.kt -->
       <div class="phone-stage">
         <div class="phone-glow" aria-hidden="true"></div>
         <div class="phone-shell">
-          <div class="phone-screen" id="phone-screen">
-            <div class="phone-art" id="phone-art" aria-hidden="true"></div>
+          <div class="phone-screen">
+            <canvas id="phone-theme-canvas" width="340" height="560" aria-hidden="true"></canvas>
             <div class="phone-scrim" aria-hidden="true"></div>
 
             <div class="phone-ui">
-              <div class="phone-mode-bar" role="group" aria-label="Режим предпросмотра экрана">
+              <div class="phone-mode-bar" role="group" aria-label="Режим предпросмотра">
                 <button class="phone-mode-btn" type="button" data-phone-mode="home" aria-pressed="true">Главный экран</button>
                 <button class="phone-mode-btn" type="button" data-phone-mode="note" aria-pressed="false">В заметке</button>
               </div>
 
-              <!-- Вид: Главный экран -->
               <div class="phone-view is-active" data-phone-view="home">
                 <div class="phone-header">
                   <span class="phone-title">Удобные заметки</span>
@@ -1804,10 +1369,10 @@
                 <div class="phone-cards">
                   <div class="mini-note-card" data-open-note>
                     <div class="mini-note-top">
-                      <span class="mini-note-title">План на неделю и бюджет</span>
+                      <span class="mini-note-title">План на неделю и смета</span>
                       <span class="mini-chip">Σ Итоги</span>
                     </div>
-                    <div class="mini-note-body">Таблица расходов, чек-лист дел и напоминание на 09:00.</div>
+                    <div class="mini-note-body">Таблица с итогами, чек-лист дел и будильник на 09:00.</div>
                     <div class="mini-progress"><span></span></div>
                   </div>
 
@@ -1816,12 +1381,12 @@
                       <span class="mini-note-title">Трекер привычек</span>
                       <span class="mini-chip">Плагин</span>
                     </div>
-                    <div class="mini-note-body">Встроенный офлайн-плагин прямо внутри карточки заметки.</div>
+                    <div class="mini-note-body">Встроенный офлайн-плагин прямо внутри карточки.</div>
                   </div>
 
                   <div class="mini-note-card" data-open-note>
                     <div class="mini-note-top">
-                      <span class="mini-note-title">Личные ключи и коды</span>
+                      <span class="mini-note-title">Личные коды</span>
                       <span class="mini-chip">
                         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                           <rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="2.2"/>
@@ -1830,7 +1395,7 @@
                         ПИН
                       </span>
                     </div>
-                    <div class="mini-note-body">Защищено локальным ПИН-кодом без отправки в облако.</div>
+                    <div class="mini-note-body">До 3 заметок под ПИН-кодом бесплатно.</div>
                   </div>
                 </div>
 
@@ -1841,12 +1406,11 @@
                 </button>
               </div>
 
-              <!-- Вид: В заметке -->
               <div class="phone-view" data-phone-view="note">
                 <div class="editor-sheet">
                   <div class="mini-note-top">
-                    <span class="editor-title">Покупки и смета 4.0</span>
-                    <span class="mini-chip">Живая сцена</span>
+                    <span class="editor-title" id="phone-note-scene-title">Обычная тема</span>
+                    <span class="mini-chip">v4.0</span>
                   </div>
 
                   <div class="editor-checklist" id="hero-checklist">
@@ -1854,7 +1418,7 @@
                       <span class="check-box">
                         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12l5 5L20 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
                       </span>
-                      <span>Включить сцену «Пруд Кои»</span>
+                      <span>Выбрать живую сцену фона</span>
                     </button>
                     <button class="check-item" type="button">
                       <span class="check-box"></span>
@@ -1862,7 +1426,7 @@
                     </button>
                     <button class="check-item" type="button">
                       <span class="check-box"></span>
-                      <span>Отправить в DeepSeek / Алису</span>
+                      <span>Отправить в Алису / DeepSeek</span>
                     </button>
                   </div>
 
@@ -1884,16 +1448,17 @@
                     </span>
                     <span class="dock-pill">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3Z" stroke="currentColor" stroke-width="2"/></svg>
-                      ИИ: Алиса · DeepSeek
+                      Алиса · DeepSeek
                     </span>
                   </div>
                 </div>
               </div>
             </div>
           </div>
+
           <div class="phone-scene-strip">
-            <span>Сцена: <strong id="active-scene-label">Обычная тёмная</strong></span>
-            <span>Нажмите на чекбокс или «В заметке»</span>
+            <span>Сцена: <strong id="active-scene-label">Обычная</strong></span>
+            <span>Живой рендер из NoteThemeArtwork.kt</span>
           </div>
         </div>
       </div>
@@ -1906,20 +1471,20 @@
           <span class="kicker"><span class="kicker-line"></span>Живой отклик</span>
           <h2 id="kbd-title">Клавиатура &rarr; заметка</h2>
           <p class="section-sub">
-            В 4.0 даже набор текста ощущается физически живым: буквы плавно перелетают с клавиш прямо на лист. Плюс расширенная 6-слойная стартовая заставка при запуске (отключается одним тумблером в настройках).
+            В 4.0 буквы плавно перелетают с клавиш прямо на лист заметки, а при запуске встречает расширенная 6-слойная стартовая анимация с вашей темой и иконкой (отключается в настройках).
           </p>
           <div style="margin-top:20px;">
             <button class="btn btn-glass btn-sm" type="button" id="replay-kbd-btn">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
-              Повторить анимацию набора
+              Повторить анимацию
             </button>
           </div>
         </div>
 
         <div class="kbd-stage" id="kbd-stage">
-          <div class="kbd-note-target" id="kbd-note-target">
+          <div class="kbd-note-target">
             <div class="kbd-note-label">Новая заметка</div>
             <div class="kbd-typed-text"><span id="kbd-typed"></span><span class="kbd-cursor" aria-hidden="true"></span></div>
           </div>
@@ -1931,101 +1496,109 @@
       </div>
     </section>
 
-    <!-- ХАБ ФОНОВ И 8 СЦЕН -->
+    <!-- ХАБ ФОНОВ И 8 ЖИВЫХ СЦЕН ИЗ NOTETHEME.KT -->
     <section class="container reveal" id="scenes" aria-labelledby="scenes-title">
       <div class="section-head">
         <div>
-          <span class="kicker"><span class="kicker-line"></span>Хаб фонов и TikTok-лента</span>
-          <h2 id="scenes-title">8 живых сцен и свои медиа</h2>
+          <span class="kicker"><span class="kicker-line"></span>NoteTheme.kt + NoteThemeArtwork.kt</span>
+          <h2 id="scenes-title">8 живых сцен «Заметки +»</h2>
           <p class="section-sub">
-            Листайте темы вертикальной лентой, мгновенно переключайте «Главный экран &harr; В заметке» или ставьте собственные фото, GIF и MP4-видео с автоопределением яркости текста.
+            Каждая карточка ниже отрисована по точным координатам, цветам и слоям из приложения. Нажмите на любую сцену — она сразу применится ко всему сайту и телефону в шапке.
           </p>
         </div>
-        <span class="pill-tag">Нажмите сцену для примерки</span>
+        <button class="btn btn-glass btn-sm" type="button" data-theme-pick="">Сбросить на «Обычную»</button>
       </div>
 
-      <div class="scenes-grid">
-        <button class="scene-tile" type="button" data-scene-pick="tokyo_rain" style="background:linear-gradient(145deg,#090c1c,#19183a)">
-          <div class="scene-tile-bg" style="background:radial-gradient(circle at 75% 25%,rgba(255,110,180,0.42),transparent 52%),radial-gradient(circle at 20% 80%,rgba(92,225,255,0.34),transparent 55%)"></div>
+      <div class="scenes-grid" id="scenes-grid">
+        <button class="scene-tile" type="button" data-theme-pick="tokyo_rain" data-scene-card="tokyo_rain">
+          <canvas class="scene-tile-canvas" width="260" height="220"></canvas>
           <div class="scene-tile-scrim"></div>
+          <span class="scene-tile-badge">✦ Плюс</span>
           <div class="scene-tile-info">
             <span class="scene-tile-name">Ночной Токио</span>
-            <span class="scene-tile-meta">Дождь, неон и отражения</span>
+            <span class="scene-tile-meta">Неоновые вывески, окна небоскрёбов, отражения на асфальте и дождь.</span>
           </div>
         </button>
 
-        <button class="scene-tile" type="button" data-scene-pick="zen_koi" style="background:linear-gradient(145deg,#06131c,#0d2a38)">
-          <div class="scene-tile-bg" style="background:radial-gradient(circle at 30% 35%,rgba(93,226,200,0.36),transparent 55%),radial-gradient(circle at 78% 68%,rgba(255,159,104,0.42),transparent 52%)"></div>
+        <button class="scene-tile" type="button" data-theme-pick="secret_library" data-scene-card="secret_library">
+          <canvas class="scene-tile-canvas" width="260" height="220"></canvas>
           <div class="scene-tile-scrim"></div>
-          <div class="scene-tile-info">
-            <span class="scene-tile-name">Пруд Кои</span>
-            <span class="scene-tile-meta">Водные круги и карпы</span>
-          </div>
-        </button>
-
-        <button class="scene-tile is-paper" type="button" data-scene-pick="white_jasmine" style="background:linear-gradient(145deg,#f8f5ee,#e5ece4)">
-          <div class="scene-tile-bg" style="background:radial-gradient(circle at 80% 20%,rgba(47,122,83,0.20),transparent 54%),radial-gradient(circle at 22% 72%,rgba(185,137,82,0.18),transparent 54%)"></div>
-          <div class="scene-tile-scrim"></div>
-          <div class="scene-tile-info">
-            <span class="scene-tile-name">Белые цветы</span>
-            <span class="scene-tile-meta">Светлая живая бумага</span>
-          </div>
-        </button>
-
-        <button class="scene-tile is-paper" type="button" data-scene-pick="silk_sand" style="background:linear-gradient(145deg,#f7f1e8,#e3d5c3)">
-          <div class="scene-tile-bg" style="background:radial-gradient(circle at 70% 25%,rgba(197,155,109,0.34),transparent 56%),radial-gradient(circle at 20% 75%,rgba(143,103,62,0.22),transparent 54%)"></div>
-          <div class="scene-tile-scrim"></div>
-          <div class="scene-tile-info">
-            <span class="scene-tile-name">Жемчужный шёлк</span>
-            <span class="scene-tile-meta">Мягкие волны ткани</span>
-          </div>
-        </button>
-
-        <div class="scene-tile" style="cursor:default;background:linear-gradient(145deg,#17100c,#2b1c14)">
-          <div class="scene-tile-bg" style="background:radial-gradient(circle at 70% 30%,rgba(232,168,94,0.36),transparent 56%)"></div>
-          <div class="scene-tile-scrim"></div>
+          <span class="scene-tile-badge">✦ Плюс</span>
           <div class="scene-tile-info">
             <span class="scene-tile-name">Библиотека</span>
-            <span class="scene-tile-meta">Тёплые полки и лампы</span>
+            <span class="scene-tile-meta">Книжные шкафы, качающийся латунный фонарь, свечи и золотые пылинки.</span>
           </div>
-        </div>
+        </button>
 
-        <div class="scene-tile" style="cursor:default;background:linear-gradient(145deg,#061c24,#0b3240)">
-          <div class="scene-tile-bg" style="background:radial-gradient(circle at 30% 30%,rgba(74,234,220,0.38),transparent 56%),radial-gradient(circle at 75% 75%,rgba(255,127,114,0.32),transparent 52%)"></div>
+        <button class="scene-tile" type="button" data-theme-pick="coral_reef" data-scene-card="coral_reef">
+          <canvas class="scene-tile-canvas" width="260" height="220"></canvas>
           <div class="scene-tile-scrim"></div>
+          <span class="scene-tile-badge">✦ Плюс</span>
           <div class="scene-tile-info">
             <span class="scene-tile-name">Коралловый риф</span>
-            <span class="scene-tile-meta">Глубина и лучи света</span>
+            <span class="scene-tile-meta">Лучи в толще океана, колышущиеся водоросли, рыбки и пузырьки.</span>
           </div>
-        </div>
+        </button>
 
-        <div class="scene-tile" style="cursor:default;background:linear-gradient(145deg,#090d1a,#18233e)">
-          <div class="scene-tile-bg" style="background:radial-gradient(circle at 68% 28%,rgba(240,206,105,0.36),transparent 54%)"></div>
+        <button class="scene-tile" type="button" data-theme-pick="golden_compass" data-scene-card="golden_compass">
+          <canvas class="scene-tile-canvas" width="260" height="220"></canvas>
           <div class="scene-tile-scrim"></div>
+          <span class="scene-tile-badge">✦ Плюс</span>
           <div class="scene-tile-info">
             <span class="scene-tile-name">Обсерватория</span>
-            <span class="scene-tile-meta">Звёздная астролябия</span>
+            <span class="scene-tile-meta">Золотая астролябия, созвездия, падающая звезда и купол на горизонте.</span>
           </div>
-        </div>
+        </button>
 
-        <div class="scene-tile" style="cursor:default;background:linear-gradient(145deg,#1d0d0a,#381610)">
-          <div class="scene-tile-bg" style="background:radial-gradient(circle at 50% 65%,rgba(255,126,64,0.45),transparent 58%)"></div>
+        <button class="scene-tile" type="button" data-theme-pick="cozy_fireplace" data-scene-card="cozy_fireplace">
+          <canvas class="scene-tile-canvas" width="260" height="220"></canvas>
           <div class="scene-tile-scrim"></div>
+          <span class="scene-tile-badge">✦ Плюс</span>
           <div class="scene-tile-info">
             <span class="scene-tile-name">Камин</span>
-            <span class="scene-tile-meta">Искры и тёплый уют</span>
+            <span class="scene-tile-meta">Живое пламя очага с летящими искрами и дождливое ночное окно рядом.</span>
           </div>
-        </div>
+        </button>
+
+        <button class="scene-tile" type="button" data-theme-pick="zen_koi" data-scene-card="zen_koi">
+          <canvas class="scene-tile-canvas" width="260" height="220"></canvas>
+          <div class="scene-tile-scrim"></div>
+          <span class="scene-tile-badge">✦ Плюс</span>
+          <div class="scene-tile-info">
+            <span class="scene-tile-name">Пруд Кои</span>
+            <span class="scene-tile-meta">Плавные круги на воде, кувшинка с лотосом и два танцующих карпа Кои.</span>
+          </div>
+        </button>
+
+        <button class="scene-tile is-paper" type="button" data-theme-pick="silk_sand" data-scene-card="silk_sand">
+          <canvas class="scene-tile-canvas" width="260" height="220"></canvas>
+          <div class="scene-tile-scrim"></div>
+          <span class="scene-tile-badge">✦ Плюс</span>
+          <div class="scene-tile-info">
+            <span class="scene-tile-name">Жемчужный шёлк</span>
+            <span class="scene-tile-meta">Светлый шёлк с аркой, драпировками, вазой и золотистыми бликами.</span>
+          </div>
+        </button>
+
+        <button class="scene-tile is-paper" type="button" data-theme-pick="white_jasmine" data-scene-card="white_jasmine">
+          <canvas class="scene-tile-canvas" width="260" height="220"></canvas>
+          <div class="scene-tile-scrim"></div>
+          <span class="scene-tile-badge">✦ Плюс</span>
+          <div class="scene-tile-info">
+            <span class="scene-tile-name">Белые цветы</span>
+            <span class="scene-tile-meta">Объёмные цветы жасмина, бутоны, бабочки и парящие лепестки.</span>
+          </div>
+        </button>
       </div>
 
       <div class="custom-media-banner">
         <div>
-          <strong style="font-size:15px;">Свои фото, GIF/WebP и MP4-видео на фон</strong>
-          <div style="font-size:13.5px;color:var(--text-soft);margin-top:3px;">
-            Режимы «Вместить целиком» и «Заполнить экран» + автоматический подбор светлого или тёмного цвета текста.
+          <strong style="font-size:15px;">Плюс ещё 16 встроенных тем + свои фото, GIF/WebP и MP4-видео</strong>
+          <div style="font-size:13.5px;color:var(--muted);margin-top:3px;">
+            В Хабе фонов есть TikTok-лента предпросмотра и автоопределение яркости фото для светлого или тёмного цвета текста.
           </div>
         </div>
-        <span class="pill-tag">Автоконтраст и защитный скрим</span>
+        <span class="pill-tag">Автоконтраст текста</span>
       </div>
     </section>
 
@@ -2046,7 +1619,7 @@
             <span class="kicker"><span class="kicker-line"></span>Студия иконки</span>
             <h2 id="studio-title">Круговые градиенты и Мини-пейнт</h2>
             <p class="section-sub">
-              В приложении можно выбрать бесшовный круговой градиент, нарисовать собственный узор пальцем с автосглаживанием и симметрией (x1, x2, x4, x6) и вынести готовый ярлык на рабочий стол.
+              Бесшовные круговые переходы (`SweepGradient`), линейные и радиальные градиенты, рисование собственного узора со сглаживанием и симметрией (`x1`, `x2`, `x4`, `x6`) и вынос ярлыка на рабочий стол.
             </p>
           </div>
 
@@ -2056,13 +1629,13 @@
               <span class="grad-dot" style="background:conic-gradient(#52f295,#4bf2d4,#9ef2b8,#52f295)"></span>Изумруд
             </button>
             <button class="chip-btn" type="button" data-grad="tokyo" aria-pressed="false">
-              <span class="grad-dot" style="background:conic-gradient(#5ce1ff,#ff6eb4,#939eff,#5ce1ff)"></span>Неон Токио
+              <span class="grad-dot" style="background:conic-gradient(#38BDF8,#EC4899,#939eff,#38BDF8)"></span>Ночной Токио
             </button>
             <button class="chip-btn" type="button" data-grad="sunset" aria-pressed="false">
-              <span class="grad-dot" style="background:conic-gradient(#ffad5c,#ff7676,#f0e665,#ffad5c)"></span>Янтарь
+              <span class="grad-dot" style="background:conic-gradient(#EBB44C,#FF8661,#F5B851,#EBB44C)"></span>Янтарь
             </button>
             <button class="chip-btn" type="button" data-grad="pearl" aria-pressed="false">
-              <span class="grad-dot" style="background:conic-gradient(#f6f3ec,#c59b6d,#7a5530,#f6f3ec)"></span>Жемчуг
+              <span class="grad-dot" style="background:conic-gradient(#FAF7F2,#CBB8A1,#8C735B,#FAF7F2)"></span>Шёлк
             </button>
           </div>
 
@@ -2078,14 +1651,14 @@
       </div>
     </section>
 
-    <!-- ВОЗМОЖНОСТИ: РЕДАКТОР, ПЛАГИНЫ, ИИ, QR -->
+    <!-- ВОЗМОЖНОСТИ -->
     <section class="container reveal" id="features" aria-labelledby="features-title">
       <div class="section-head">
         <div>
           <span class="kicker"><span class="kicker-line"></span>Редактор и экосистема</span>
-          <h2 id="features-title">Инструменты без визуального шума</h2>
+          <h2 id="features-title">Мощный редактор без перегруза</h2>
         </div>
-        <span class="pill-tag">Ноль лишних кнопок</span>
+        <span class="pill-tag">Векторные иконки</span>
       </div>
 
       <div class="bento-grid">
@@ -2096,16 +1669,16 @@
                 <tr><th>Задача</th><th>Часы</th><th>Бюджет</th></tr>
               </thead>
               <tbody>
-                <tr><td>Дизайн лендинга</td><td>4</td><td>0</td></tr>
-                <tr><td>Тест QR на ПК</td><td>2</td><td>0</td></tr>
+                <tr><td>Релиз 4.0</td><td>4</td><td>0</td></tr>
+                <tr><td>QR на ПК</td><td>2</td><td>0</td></tr>
                 <tr><td>Σ Итого</td><td>6</td><td>0</td></tr>
               </tbody>
             </table>
           </div>
           <div>
-            <h3>Таблицы Σ, Undo/Redo и ПИН-замки</h3>
+            <h3>Таблицы Σ, Undo/Redo и Замки заметок</h3>
             <p>
-              Адаптивные таблицы 3x3 без обрезания с автоподсчётом итогов Σ, навигацией по ячейкам «Пред. / След.», чек-листами с прогрессом и отдельным разделом «Замки заметок» (до 3 заметок под ПИН-кодом бесплатно).
+              Адаптивные таблицы 3x3 без обрезания с итогами Σ и навигацией «Пред. / След.», чек-листы с прогрессом, форматированный текст и ПИН-замки (до 3 заметок бесплатно + отдельный раздел «Замки заметок»).
             </p>
           </div>
         </article>
@@ -2144,12 +1717,28 @@
             <div class="ai-qr-box">
               <div class="ai-list">
                 <div class="ai-pill">
-                  <span>Алиса</span>
-                  <span style="color:var(--accent-ink);font-size:11px;">Markdown + задача</span>
+                  <span class="ai-pill-left">
+                    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                      <defs><linearGradient id="alisaG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8E2DE2"/><stop offset="50%" stop-color="#5D2CE0"/><stop offset="100%" stop-color="#B845FF"/></linearGradient></defs>
+                      <circle cx="12" cy="12" r="11" fill="url(#alisaG)"/>
+                      <path d="M12 5.2C15.8 6.7 18.4 12.4 17.2 17.2C14.8 18.4 9.2 18.4 6.8 17.2C5.6 12.4 8.2 6.7 12 5.2Z" fill="#fff" fill-opacity="0.94"/>
+                      <circle cx="12" cy="13" r="2.3" fill="#6A32E2"/>
+                    </svg>
+                    Алиса
+                  </span>
+                  <span style="color:var(--accent);font-size:11px;">Markdown + задача</span>
                 </div>
                 <div class="ai-pill">
-                  <span>DeepSeek</span>
-                  <span style="color:var(--accent-ink);font-size:11px;">Markdown + таблицы</span>
+                  <span class="ai-pill-left">
+                    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                      <defs><linearGradient id="dsG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4D8CFF"/><stop offset="100%" stop-color="#1F54E6"/></linearGradient></defs>
+                      <circle cx="12" cy="12" r="11" fill="url(#dsG)"/>
+                      <path d="M5.8 14C5.3 8.6 11.5 6.5 16.3 10C17.8 8.2 19.2 7.4 19.9 8.2C19.2 10.3 18.2 12 17.8 13C18.7 15.8 15.4 18.2 10.6 17.8C7.7 17.3 6 15.8 5.8 14Z" fill="#fff"/>
+                      <circle cx="9.1" cy="12.2" r="0.9" fill="#1F54E6"/>
+                    </svg>
+                    DeepSeek
+                  </span>
+                  <span style="color:var(--accent);font-size:11px;">Markdown + таблицы</span>
                 </div>
               </div>
               <div class="qr-preview" aria-hidden="true">
@@ -2166,9 +1755,9 @@
             </div>
           </div>
           <div>
-            <h3>Умный ИИ-помощник и QR-экосистема</h3>
+            <h3>ИИ-помощник и QR-экосистема</h3>
             <p>
-              Отправляйте заметки, инструкции, чек-листы и таблицы в Алису и DeepSeek одним касанием (текст автоматически копируется в чистом Markdown). А локальный Wi-Fi QR переносит заметки с фото и плагинами на другой телефон или ПК без облака.
+              Передача заметок, инструкций и таблиц в Markdown в Алису и DeepSeek одним нажатием. Локальный Wi-Fi QR переносит заметки с фото на другой телефон или ПК без облака.
             </p>
           </div>
         </article>
@@ -2176,21 +1765,21 @@
         <article class="glass-card bento-card span-6">
           <div class="bento-visual">
             <div style="display:flex;align-items:center;gap:14px;">
-              <div style="width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 16%,var(--surface));border:1px solid var(--border-strong);color:var(--accent-ink);">
+              <div style="width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 16%,var(--surface));border:1px solid var(--border-strong);color:var(--accent);">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9ZM13.7 21a2 2 0 0 1-3.4 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
               </div>
               <div style="padding:12px 16px;border-radius:14px;border:1px solid var(--border);background:var(--glass-strong);">
-                <div style="font-size:13.5px;font-weight:760;color:var(--accent-ink);">09:00 · Точный будильник</div>
-                <div style="font-size:12px;color:var(--muted);margin-top:2px;">Напоминания и бэкап .json v3</div>
+                <div style="font-size:13.5px;font-weight:760;color:var(--accent);">09:00 · Будильник активен</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">Бэкапы JSON v3 и профиль MN</div>
               </div>
             </div>
           </div>
           <div>
-            <h3>Будильники, профиль и бэкапы без привязки</h3>
+            <h3>Напоминания, будильники и бэкапы</h3>
             <p>
-              Привязывайте точные будильники к заметкам, храните всё на устройстве и при желании делайте полный перенос через QR или JSON v3 — регистрация не требуется.
+              Точные уведомления и встроенный будильник работают после перезагрузки, а полный бэкап JSON v3 сохраняет даже ПИН-коды и настройки.
             </p>
           </div>
         </article>
@@ -2201,10 +1790,10 @@
     <section class="container reveal" id="plans" aria-labelledby="plans-title">
       <div class="section-head">
         <div>
-          <span class="kicker"><span class="kicker-line"></span>Честные условия</span>
+          <span class="kicker"><span class="kicker-line"></span>Честное сравнение</span>
           <h2 id="plans-title">Бесплатно навсегда и «Заметки +»</h2>
           <p class="section-sub">
-            Вся основа приложения, все офлайн-плагины и подключение ПК работают бесплатно без скрытых подписок и автопродления.
+            Вся основа, все плагины, 3 ПИН-заметки и подключение 1 ПК полностью бесплатны.
           </p>
         </div>
       </div>
@@ -2213,28 +1802,24 @@
         <div class="glass-card plan-card">
           <div class="plan-head">
             <h3 class="plan-title">Бесплатно навсегда</h3>
-            <span class="plan-badge">База без ограничений</span>
+            <span class="plan-badge">Без подписок</span>
           </div>
           <ul class="plan-list">
             <li>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12l5 5L20 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>Неограниченно заметок, разделов, фото, вложений и корзина</span>
+              <span>Заметки, разделы, фото, вложения, таблицы Σ и чек-листы</span>
             </li>
             <li>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12l5 5L20 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>Все встроенные офлайн-плагины (привычки, бюджет, трекеры)</span>
+              <span>Все встроенные офлайн-плагины без ограничений</span>
             </li>
             <li>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12l5 5L20 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>Таблицы с формулами итогов Σ, чек-листы, будильники и напоминания</span>
+              <span>ИИ-помощник (Алиса и DeepSeek), напоминания, будильники и корзина</span>
             </li>
             <li>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12l5 5L20 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>ИИ-помощник: отправка в Алису и DeepSeek</span>
-            </li>
-            <li>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12l5 5L20 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>До 3 заметок под ПИН-кодом и подключение 1 ПК по локальному QR</span>
+              <span>До 3 заметок под ПИН-кодом и подключение 1 ПК по QR</span>
             </li>
           </ul>
         </div>
@@ -2247,11 +1832,11 @@
           <ul class="plan-list">
             <li>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3Z" stroke="currentColor" stroke-width="2"/></svg>
-              <span>8 эксклюзивных живых сцен (Ночной Токио, Пруд Кои, Белые цветы, Шёлк и др.)</span>
+              <span>8 эксклюзивных анимированных сцен (Токио, Библиотека, Риф, Обсерватория, Камин, Пруд Кои, Шёлк, Белые цветы)</span>
             </li>
             <li>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3Z" stroke="currentColor" stroke-width="2"/></svg>
-              <span>Свои фото, GIF/WebP и MP4-видео на фон с автоподбором яркости</span>
+              <span>Свои фото, GIF/WebP и MP4-видео на фон с автояркостью</span>
             </li>
             <li>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3Z" stroke="currentColor" stroke-width="2"/></svg>
@@ -2259,37 +1844,30 @@
             </li>
             <li>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3Z" stroke="currentColor" stroke-width="2"/></svg>
-              <span>Безлимит заметок под ПИН-кодом и до 3 устройств (телефоны + ПК)</span>
-            </li>
-            <li>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3Z" stroke="currentColor" stroke-width="2"/></svg>
-              <span>Автономная крипто-лицензия и поддержка через бота @udobnizametki_bot</span>
+              <span>Безлимит ПИН-заметок, до 3 устройств и крипто-лицензия через @udobnizametki_bot</span>
             </li>
           </ul>
         </div>
       </div>
     </section>
 
-    <!-- СКАЧИВАНИЕ, RUSTORE, ПК И TELEGRAM -->
+    <!-- СКАЧИВАНИЕ, RUSTORE, ПК (СКОРО) И TELEGRAM -->
     <section class="container reveal" id="download" aria-labelledby="download-title">
       <div class="glass-card download-hub">
         <div>
-          <span class="kicker"><span class="kicker-line"></span>Установка и обновления</span>
+          <span class="kicker"><span class="kicker-line"></span>Установка</span>
           <h2 id="download-title">Скачать «Удобные заметки 4.0»</h2>
           <p class="section-sub">
-            Доступен прямой APK для Android (готовим релиз в RuStore), портативная версия для Windows и лёгкий загрузчик без прав администратора.
+            Прямой APK-файл для Android уже доступен в релизе v4.0. Публикация в RuStore и сборка ПК-порта для Windows готовятся к выходу.
           </p>
 
           <div class="download-actions">
             <a class="btn btn-primary" href="https://github.com/Legoman-1337/notes/releases/download/v4.0/zametki-4.0.apk">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              Android APK (4.0)
+              Скачать Android APK (4.0)
             </a>
-            <a class="btn btn-glass" href="https://github.com/Legoman-1337/notes/releases/download/v4.0/UdobnyeZametki-4.0-windows-portable.zip">
-              Windows Portable (.zip)
-            </a>
-            <a class="btn btn-glass" href="https://github.com/Legoman-1337/notes/releases/download/v4.0/UdobnyeZametki-Loader-4.0-windows.exe">
-              Загрузчик ПК (.exe)
+            <a class="btn btn-glass" href="https://github.com/Legoman-1337/notes/releases" target="_blank" rel="noopener">
+              Все релизы на GitHub
             </a>
           </div>
         </div>
@@ -2301,14 +1879,14 @@
           </div>
           <div class="fact-box">
             <span class="fact-label">RuStore</span>
-            <span class="fact-val">Скоро публикация</span>
+            <span class="fact-val">Готовится к релизу</span>
           </div>
           <div class="fact-box">
-            <span class="fact-label">ПК-порт</span>
-            <span class="fact-val">Windows + QR</span>
+            <span class="fact-label">ПК-версия</span>
+            <span class="fact-val">Windows (скоро)</span>
           </div>
           <div class="fact-box">
-            <span class="fact-label">Скачиваний 4.0</span>
+            <span class="fact-label">Скачиваний v4.0</span>
             <span class="fact-val" id="dl-count">—</span>
           </div>
         </div>
@@ -2316,9 +1894,9 @@
 
       <div class="ecosystem-strip">
         <div>
-          <strong style="font-size:15px;">Новости, поддержка и политика конфиденциальности</strong>
-          <div style="font-size:13.5px;color:var(--text-soft);margin-top:3px;">
-            Обновления публикуются в Telegram-канале, а восстановление ключа и помощь доступны в официальном боте.
+          <strong style="font-size:15px;">Новости, бот и политика конфиденциальности</strong>
+          <div style="font-size:13.5px;color:var(--muted);margin-top:3px;">
+            Анонсы обновлений и ПК-сборки — в канале проекта; восстановление доступа — в боте.
           </div>
         </div>
         <div class="eco-links">
@@ -2338,135 +1916,812 @@
       <a href="https://t.me/udobnizametki_bot" target="_blank" rel="noopener">@udobnizametki_bot</a>
       <a href="https://udobnizamenkiibot.artem-pshenitsa-11.workers.dev/privacy" target="_blank" rel="noopener">Приватность</a>
     </div>
-    <button class="sandbox-toggle" type="button" aria-pressed="false">Включить песочницу букв</button>
-    <span class="sandbox-status" role="status" aria-live="polite"></span>
   </footer>
 
   <script>
     (() => {
       const root = document.documentElement;
       const isMobile = root.dataset.device === "mobile";
-      const progress = document.querySelector(".scroll-progress");
-      const themeMeta = document.querySelector('meta[name="theme-color"]');
-      const sceneButtons = document.querySelectorAll("[data-scene-pick]");
-      const phoneArt = document.getElementById("phone-art");
-      const activeSceneLabel = document.getElementById("active-scene-label");
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const TWO_PI = Math.PI * 2;
 
-      const SCENE_META = {
-        dark: { name: "Обычная тёмная", metaColor: "#060b08" },
-        zen_koi: { name: "Пруд Кои", metaColor: "#050c12" },
-        tokyo_rain: { name: "Ночной Токио", metaColor: "#070812" },
-        white_jasmine: { name: "Белые цветы", metaColor: "#f6f3ec" },
-        silk_sand: { name: "Жемчужный шёлк", metaColor: "#f4efe8" }
+      // Точные структуры тем из NoteTheme.kt
+      const NOTE_THEMES = {
+        "": {
+          title: "Обычная",
+          isDark: true,
+          surfaceTint: "#060b08",
+          surface2: "#0c1510",
+          textColor: "#f2faf4",
+          mutedColor: "#8aa293",
+          accentColor: "#9ef2b8",
+          accentContrast: "#06130b"
+        },
+        tokyo_rain: {
+          title: "Ночной Токио",
+          isDark: true,
+          surfaceTint: "#0A0F1F",
+          surface2: "#101834",
+          textColor: "#F2F6FF",
+          mutedColor: "#9FB5DB",
+          accentColor: "#38BDF8",
+          accentContrast: "#060917"
+        },
+        secret_library: {
+          title: "Библиотека",
+          isDark: true,
+          surfaceTint: "#1A100B",
+          surface2: "#24150E",
+          textColor: "#FAF0DF",
+          mutedColor: "#CFA882",
+          accentColor: "#F5B851",
+          accentContrast: "#160D09"
+        },
+        coral_reef: {
+          title: "Коралловый риф",
+          isDark: true,
+          surfaceTint: "#052432",
+          surface2: "#083448",
+          textColor: "#EDFDFF",
+          mutedColor: "#91D5DF",
+          accentColor: "#FF8661",
+          accentContrast: "#051F2B"
+        },
+        golden_compass: {
+          title: "Обсерватория",
+          isDark: true,
+          surfaceTint: "#0C1324",
+          surface2: "#121D36",
+          textColor: "#F5EFE2",
+          mutedColor: "#B3BED6",
+          accentColor: "#EBB44C",
+          accentContrast: "#080E1F"
+        },
+        cozy_fireplace: {
+          title: "Камин",
+          isDark: true,
+          surfaceTint: "#180E0A",
+          surface2: "#23140E",
+          textColor: "#FAEEE2",
+          mutedColor: "#CFA992",
+          accentColor: "#FF9248",
+          accentContrast: "#130B08"
+        },
+        zen_koi: {
+          title: "Пруд Кои",
+          isDark: true,
+          surfaceTint: "#072225",
+          surface2: "#0B2E33",
+          textColor: "#EDF9F6",
+          mutedColor: "#9AC9C2",
+          accentColor: "#FF8F63",
+          accentContrast: "#041719"
+        },
+        silk_sand: {
+          title: "Жемчужный шёлк",
+          isDark: false,
+          surfaceTint: "#F3EFEA",
+          surface2: "#FFFFFF",
+          textColor: "#212124",
+          mutedColor: "#6B6A70",
+          accentColor: "#8C735B",
+          accentContrast: "#FAF7F2"
+        },
+        white_jasmine: {
+          title: "Белые цветы",
+          isDark: false,
+          surfaceTint: "#EAF0EC",
+          surface2: "#FFFFFF",
+          textColor: "#1A251E",
+          mutedColor: "#5A6D61",
+          accentColor: "#4F8765",
+          accentContrast: "#FFFFFF"
+        }
       };
 
-      function getSceneArtwork(scene) {
-        if (scene === "zen_koi") {
-          return `<svg viewBox="0 0 340 560" preserveAspectRatio="xMidYMid slice">
-            <defs>
-              <radialGradient id="koiG" cx="50%" cy="40%" r="70%">
-                <stop offset="0%" stop-color="#133a4c"/>
-                <stop offset="100%" stop-color="#050c12"/>
-              </radialGradient>
-            </defs>
-            <rect width="340" height="560" fill="url(#koiG)"/>
-            <circle cx="170" cy="240" r="78" fill="none" stroke="#5de2c8" stroke-opacity="0.24" stroke-width="1.5"/>
-            <circle cx="170" cy="240" r="126" fill="none" stroke="#5de2c8" stroke-opacity="0.14" stroke-width="1.2"/>
-            <path d="M108 190c22-18 52-10 66 8-18 14-46 10-66-8Z" fill="#ff9f68" fill-opacity="0.72"/>
-            <path d="M225 320c-18 22-48 20-66 4 18-16 48-16 66-4Z" fill="#5de2c8" fill-opacity="0.58"/>
-          </svg>`;
-        }
-        if (scene === "tokyo_rain") {
-          return `<svg viewBox="0 0 340 560" preserveAspectRatio="xMidYMid slice">
-            <rect width="340" height="560" fill="#070812"/>
-            <circle cx="255" cy="120" r="88" fill="#ff6eb4" fill-opacity="0.22"/>
-            <circle cx="85" cy="360" r="105" fill="#5ce1ff" fill-opacity="0.18"/>
-            <g stroke="#5ce1ff" stroke-opacity="0.28" stroke-width="1.4" stroke-linecap="round">
-              <line x1="60" y1="40" x2="36" y2="115"/><line x1="145" y1="70" x2="120" y2="145"/>
-              <line x1="230" y1="30" x2="205" y2="105"/><line x1="290" y1="150" x2="265" y2="230"/>
-              <line x1="90" y1="220" x2="65" y2="300"/><line x1="190" y1="260" x2="165" y2="345"/>
-            </g>
-            <rect x="28" y="340" width="52" height="220" rx="4" fill="#101530"/>
-            <rect x="92" y="300" width="64" height="260" rx="4" fill="#141a3d"/>
-            <rect x="174" y="360" width="58" height="200" rx="4" fill="#0f132d"/>
-            <rect x="246" y="315" width="68" height="245" rx="4" fill="#151b40"/>
-          </svg>`;
-        }
-        if (scene === "white_jasmine") {
-          return `<svg viewBox="0 0 340 560" preserveAspectRatio="xMidYMid slice">
-            <rect width="340" height="560" fill="#f6f3ec"/>
-            <circle cx="265" cy="110" r="110" fill="#2f7a53" fill-opacity="0.10"/>
-            <circle cx="70" cy="430" r="120" fill="#b98952" fill-opacity="0.10"/>
-            <g transform="translate(235 125)" fill="#ffffff" stroke="#2f7a53" stroke-opacity="0.28">
-              <ellipse rx="22" ry="9" transform="rotate(0)"/>
-              <ellipse rx="22" ry="9" transform="rotate(72)"/>
-              <ellipse rx="22" ry="9" transform="rotate(144)"/>
-              <ellipse rx="22" ry="9" transform="rotate(216)"/>
-              <ellipse rx="22" ry="9" transform="rotate(288)"/>
-              <circle r="5" fill="#b98952" stroke="none"/>
-            </g>
-            <g transform="translate(88 410) scale(0.85)" fill="#ffffff" stroke="#2f7a53" stroke-opacity="0.24">
-              <ellipse rx="22" ry="9" transform="rotate(15)"/>
-              <ellipse rx="22" ry="9" transform="rotate(87)"/>
-              <ellipse rx="22" ry="9" transform="rotate(159)"/>
-              <ellipse rx="22" ry="9" transform="rotate(231)"/>
-              <ellipse rx="22" ry="9" transform="rotate(303)"/>
-              <circle r="5" fill="#b98952" stroke="none"/>
-            </g>
-          </svg>`;
-        }
-        if (scene === "silk_sand") {
-          return `<svg viewBox="0 0 340 560" preserveAspectRatio="xMidYMid slice">
-            <rect width="340" height="560" fill="#f4efe8"/>
-            <path d="M-20 170C80 110 210 220 360 140v420H-20Z" fill="#e8dccb" fill-opacity="0.72"/>
-            <path d="M-20 290C110 230 220 350 360 270v290H-20Z" fill="#decbb4" fill-opacity="0.58"/>
-            <path d="M-20 420C100 370 240 460 360 390v170H-20Z" fill="#c59b6d" fill-opacity="0.22"/>
-          </svg>`;
-        }
-        return `<svg viewBox="0 0 340 560" preserveAspectRatio="xMidYMid slice">
-          <rect width="340" height="560" fill="#060b08"/>
-          <circle cx="250" cy="110" r="120" fill="#9ef2b8" fill-opacity="0.14"/>
-          <circle cx="80" cy="430" r="130" fill="#56e3c8" fill-opacity="0.10"/>
-        </svg>`;
+      function hexToRgba(hex, alpha) {
+        const c = hex.replace("#", "");
+        const n = parseInt(c, 16);
+        return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
       }
 
-      function applyScene(scene) {
-        const key = SCENE_META[scene] ? scene : "dark";
-        root.dataset.scene = key;
-        try { localStorage.setItem("notes-site-scene", key); } catch (_) {}
-        if (themeMeta) themeMeta.setAttribute("content", SCENE_META[key].metaColor);
-        if (activeSceneLabel) activeSceneLabel.textContent = SCENE_META[key].name;
-        if (phoneArt) phoneArt.innerHTML = getSceneArtwork(key);
+      // Точная Canvas-отрисовка всех сцен, портированная из NoteThemeArtwork.kt
+      function renderThemeArtwork(ctx, w, h, themeId, phase, animActive) {
+        const s = Math.max(0.22, Math.min(1.5, Math.min(w, h) / 360));
+        const wave = animActive ? Math.sin(phase * TWO_PI) : 0;
+        const wave2 = animActive ? Math.cos(phase * TWO_PI) : 1;
+        const fastWave = animActive ? Math.sin(phase * TWO_PI * 2) : 0;
 
-        sceneButtons.forEach((btn) => {
-          if (btn.classList.contains("scene-pill")) {
-            btn.setAttribute("aria-pressed", String(btn.dataset.scenePick === key));
+        ctx.clearRect(0, 0, w, h);
+
+        if (themeId === "tokyo_rain") {
+          const bg = ctx.createLinearGradient(0, 0, 0, h);
+          bg.addColorStop(0, "#060917");
+          bg.addColorStop(0.35, "#0E142D");
+          bg.addColorStop(0.7, "#14112B");
+          bg.addColorStop(1, "#080B18");
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, w, h);
+
+          const g1 = ctx.createRadialGradient(w * 0.22, h * 0.35, 0, w * 0.22, h * 0.35, w * 0.52);
+          g1.addColorStop(0, hexToRgba("#EC4899", 0.20 + 0.05 * wave));
+          g1.addColorStop(1, "transparent");
+          ctx.fillStyle = g1;
+          ctx.fillRect(0, 0, w, h);
+
+          const g2 = ctx.createRadialGradient(w * 0.78, h * 0.30, 0, w * 0.78, h * 0.30, w * 0.55);
+          g2.addColorStop(0, hexToRgba("#06B6D4", 0.22 + 0.06 * fastWave));
+          g2.addColorStop(1, "transparent");
+          ctx.fillStyle = g2;
+          ctx.fillRect(0, 0, w, h);
+
+          const roadY = h * 0.80;
+          const buildings = [
+            [0.00, 0.17, 0.36, "#0B1023", 2],
+            [0.15, 0.19, 0.24, "#0E152E", 3],
+            [0.32, 0.16, 0.42, "#0A0F20", 2],
+            [0.46, 0.20, 0.18, "#101834", 3],
+            [0.64, 0.18, 0.30, "#0C1228", 3],
+            [0.80, 0.22, 0.22, "#0F1733", 3]
+          ];
+          buildings.forEach((b, bIdx) => {
+            const bx = w * b[0], bw = w * b[1], bt = h * b[2];
+            ctx.fillStyle = b[3];
+            ctx.fillRect(bx, bt, bw, roadY - bt);
+            const winW = Math.max(2.5, bw / (b[4] * 2.2));
+            const winH = Math.max(2, 4.5 * s);
+            const stepY = Math.max(4.5, 11 * s);
+            let wy = bt + 10 * s, row = 0;
+            while (wy < roadY - 12 * s) {
+              for (let c = 0; c < b[4]; c++) {
+                const hash = (bIdx * 31 + row * 17 + c * 13) % 7;
+                if (hash !== 0 && hash !== 3) {
+                  const wx = bx + bw * 0.16 + c * (winW * 1.85);
+                  ctx.fillStyle = hash === 1 ? "rgba(253,230,138,0.55)" : hash === 2 ? "rgba(56,189,248,0.45)" : hash === 4 ? "rgba(244,114,182,0.42)" : "rgba(254,215,170,0.32)";
+                  ctx.fillRect(wx, wy, winW, winH);
+                }
+              }
+              wy += stepY;
+              row++;
+            }
+          });
+
+          const p1 = animActive ? 0.72 + 0.28 * fastWave : 0.9;
+          const p2 = animActive ? 0.75 + 0.25 * wave : 0.9;
+          ctx.fillStyle = hexToRgba("#EC4899", 0.26 * p1);
+          ctx.strokeStyle = hexToRgba("#F472B6", 0.85 * p1);
+          ctx.lineWidth = Math.max(0.7, 2 * s);
+          ctx.beginPath(); ctx.roundRect(w * 0.17, h * 0.32, 14 * s, 56 * s, 4 * s); ctx.fill(); ctx.stroke();
+
+          ctx.fillStyle = hexToRgba("#06B6D4", 0.26 * p2);
+          ctx.strokeStyle = hexToRgba("#38BDF8", 0.88 * p2);
+          ctx.beginPath(); ctx.roundRect(w * 0.76, h * 0.25, 16 * s, 66 * s, 4 * s); ctx.fill(); ctx.stroke();
+
+          const roadBg = ctx.createLinearGradient(0, roadY, 0, h);
+          roadBg.addColorStop(0, "#090D1C");
+          roadBg.addColorStop(1, "#05070F");
+          ctx.fillStyle = roadBg;
+          ctx.fillRect(0, roadY, w, h - roadY);
+
+          ctx.lineCap = "round";
+          ctx.lineWidth = Math.max(0.9, 2.5 * s);
+          for (let r = 0; r <= 5; r++) {
+            const ry = roadY + (r + 1) * (h - roadY) * 0.15;
+            const sw = animActive ? Math.sin((phase * 3 + r * 0.4) * TWO_PI) * 10 * s : 0;
+            ctx.strokeStyle = hexToRgba("#F472B6", 0.38 - r * 0.04);
+            ctx.beginPath(); ctx.moveTo(w * 0.14 + sw, ry); ctx.lineTo(w * 0.24 + sw, ry); ctx.stroke();
+            ctx.strokeStyle = hexToRgba("#38BDF8", 0.42 - r * 0.04);
+            ctx.beginPath(); ctx.moveTo(w * 0.70 - sw, ry); ctx.lineTo(w * 0.84 - sw, ry); ctx.stroke();
           }
-        });
+
+          const streaks = [[0.08,0.10],[0.18,0.42],[0.27,0.18],[0.36,0.60],[0.47,0.25],[0.58,0.50],[0.69,0.14],[0.79,0.46],[0.90,0.22],[0.14,0.74],[0.42,0.78],[0.74,0.70],[0.85,0.84],[0.53,0.08]];
+          ctx.lineWidth = Math.max(0.6, 1.6 * s);
+          streaks.forEach(([rx, ry], idx) => {
+            const t = animActive ? (ry + phase * 3.5 + idx * 0.11) % 1 : ry;
+            const dx = w * rx - t * 22 * s, dy = h * t;
+            const len = (26 + (idx % 3) * 12) * s;
+            const alpha = animActive ? Math.max(0.06, 0.48 * Math.sin(t * Math.PI)) : 0.30;
+            ctx.strokeStyle = hexToRgba(idx % 3 === 0 ? "#F9A8D4" : "#7DD3FC", alpha);
+            ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(dx - 5 * s, dy + len); ctx.stroke();
+          });
+          return;
+        }
+
+        if (themeId === "secret_library") {
+          const bg = ctx.createLinearGradient(0, 0, 0, h);
+          bg.addColorStop(0, "#160D09"); bg.addColorStop(0.5, "#21130C"); bg.addColorStop(1, "#120A06");
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+          const bookCols = ["#7F1D1D", "#14532D", "#1E3A5F", "#78350F", "#4C1D95", "#831843"];
+          [0.26, 0.44, 0.62, 0.80].forEach((syFrac, sIdx) => {
+            const sy = h * syFrac;
+            [[w * 0.04, w * 0.24], [w * 0.72, w * 0.24]].forEach(([sx, sw], sideIdx) => {
+              let bx = sx + 4 * s, bIdx = 0;
+              while (bx < sx + sw - 10 * s) {
+                const bw = (7 + ((bIdx + sIdx) % 3) * 3.5) * s;
+                const bh = (32 + ((bIdx * 2 + sideIdx) % 4) * 6) * s;
+                ctx.fillStyle = hexToRgba(bookCols[(bIdx + sIdx * 2 + sideIdx) % bookCols.length], 0.56);
+                ctx.beginPath(); ctx.roundRect(bx, sy - bh, bw, bh, 1.5 * s); ctx.fill();
+                ctx.strokeStyle = "rgba(251,191,36,0.28)";
+                ctx.lineWidth = Math.max(0.5, 1.1 * s);
+                ctx.beginPath(); ctx.moveTo(bx + 1.5 * s, sy - bh + 5 * s); ctx.lineTo(bx + bw - 1.5 * s, sy - bh + 5 * s); ctx.stroke();
+                bx += bw + 2 * s; bIdx++;
+              }
+              ctx.fillStyle = "rgba(62,36,22,0.85)";
+              ctx.fillRect(sx, sy, sw, 5 * s);
+            });
+          });
+
+          const winCx = w * 0.5, winTop = h * 0.08, winR = w * 0.16;
+          ctx.fillStyle = "rgba(28,43,77,0.65)";
+          ctx.beginPath(); ctx.arc(winCx, winTop + winR, winR, Math.PI, 0); ctx.lineTo(winCx + winR, winTop + winR + h * 0.18); ctx.lineTo(winCx - winR, winTop + winR + h * 0.18); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "rgba(74,47,31,0.85)"; ctx.lineWidth = Math.max(1, 3 * s);
+          ctx.beginPath(); ctx.arc(winCx, winTop + winR, winR, Math.PI, 0); ctx.stroke();
+
+          ctx.save();
+          ctx.translate(winCx, 0);
+          ctx.rotate((wave * 4.5 * Math.PI) / 180);
+          const lampY = h * 0.22;
+          const haloR = Math.max(1, w * (0.46 + 0.06 * fastWave));
+          const halo = ctx.createRadialGradient(0, lampY, 0, 0, lampY, haloR);
+          halo.addColorStop(0, hexToRgba("#FFC15E", 0.34 + 0.08 * fastWave));
+          halo.addColorStop(0.45, "rgba(217,119,6,0.10)");
+          halo.addColorStop(1, "transparent");
+          ctx.fillStyle = halo;
+          ctx.beginPath(); ctx.arc(0, lampY, haloR, 0, TWO_PI); ctx.fill();
+          ctx.strokeStyle = "#926239"; ctx.lineWidth = Math.max(0.8, 2 * s);
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, lampY - 12 * s); ctx.stroke();
+          ctx.fillStyle = "rgba(253,230,138,0.88)";
+          ctx.beginPath(); ctx.roundRect(-8 * s, lampY - 10 * s, 16 * s, 20 * s, 4 * s); ctx.fill();
+          ctx.strokeStyle = "#78492A";
+          ctx.beginPath(); ctx.roundRect(-10 * s, lampY - 12 * s, 20 * s, 24 * s, 4 * s); ctx.stroke();
+          ctx.restore();
+
+          const deskY = h * 0.86;
+          ctx.fillStyle = "rgba(40,23,14,0.92)";
+          ctx.fillRect(0, deskY, w, h - deskY);
+          const cx = w * 0.80, cy = deskY - 22 * s;
+          const cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, 46 * s);
+          cg.addColorStop(0, hexToRgba("#FFB74D", 0.34 + 0.10 * fastWave));
+          cg.addColorStop(1, "transparent");
+          ctx.fillStyle = cg;
+          ctx.beginPath(); ctx.arc(cx, cy, 46 * s, 0, TWO_PI); ctx.fill();
+          ctx.fillStyle = "rgba(243,229,171,0.85)";
+          ctx.beginPath(); ctx.roundRect(cx - 5 * s, cy + 4 * s, 10 * s, 18 * s, 2 * s); ctx.fill();
+          ctx.fillStyle = "rgba(255,213,79,0.92)";
+          ctx.beginPath(); ctx.ellipse(cx + fastWave * 1.2 * s, cy - 2 * s, 3.5 * s, 6 * s, 0, 0, TWO_PI); ctx.fill();
+
+          [[0.34,0.28],[0.48,0.38],[0.62,0.24],[0.56,0.52],[0.42,0.64],[0.68,0.46],[0.28,0.56],[0.72,0.62]].forEach(([mx, my], idx) => {
+            const prog = animActive ? (my - phase * 0.6 + idx * 0.19 + 2) % 1 : my;
+            const dx = animActive ? Math.sin((phase * 2 + idx * 0.4) * TWO_PI) * 16 * s : 0;
+            const a = 0.72 * (animActive ? Math.max(0.1, Math.sin(prog * Math.PI)) : 0.7);
+            ctx.fillStyle = hexToRgba("#FDE68A", a);
+            ctx.beginPath(); ctx.arc(w * mx + dx, h * prog, Math.max(0.9, 2.4 * s), 0, TWO_PI); ctx.fill();
+          });
+          return;
+        }
+
+        if (themeId === "coral_reef") {
+          const bg = ctx.createLinearGradient(0, 0, 0, h);
+          bg.addColorStop(0, "#0A4D68"); bg.addColorStop(0.5, "#06324A"); bg.addColorStop(1, "#031B29");
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+          for (let i = 0; i <= 3; i++) {
+            const rx = w * (0.14 + i * 0.23) + wave * 18 * s;
+            const rayG = ctx.createLinearGradient(0, 0, 0, h * 0.78);
+            rayG.addColorStop(0, hexToRgba("#67E8F9", 0.18 + 0.05 * (i % 2 === 0 ? fastWave : -fastWave)));
+            rayG.addColorStop(1, "transparent");
+            ctx.fillStyle = rayG;
+            ctx.beginPath(); ctx.moveTo(rx - 14 * s, 0); ctx.lineTo(rx + 22 * s, 0); ctx.lineTo(rx + 78 * s, h * 0.78); ctx.lineTo(rx + 10 * s, h * 0.78); ctx.closePath(); ctx.fill();
+          }
+
+          ctx.fillStyle = "rgba(3,23,34,0.92)";
+          ctx.beginPath();
+          ctx.moveTo(0, h * 0.86);
+          ctx.quadraticCurveTo(w * 0.30, h * 0.80, w * 0.62, h * 0.86);
+          ctx.quadraticCurveTo(w * 0.84, h * 0.90, w, h * 0.83);
+          ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+
+          const kelps = [[0.10, 0.36, "rgba(13,124,102,0.75)", 0], [0.15, 0.28, "rgba(20,184,166,0.65)", 0.25], [0.86, 0.34, "rgba(13,124,102,0.75)", 0.5], [0.91, 0.26, "rgba(45,212,191,0.60)", 0.7]];
+          ctx.lineCap = "round";
+          ctx.lineWidth = Math.max(2, 6.5 * s);
+          kelps.forEach(([kxF, khF, col, off]) => {
+            const kx = w * kxF, kh = h * khF;
+            const sw = (animActive ? Math.sin((phase + off) * TWO_PI) : 0.3) * 14 * s;
+            ctx.strokeStyle = col;
+            ctx.beginPath();
+            ctx.moveTo(kx, h);
+            ctx.bezierCurveTo(kx - 14 * s + sw * 0.4, h - kh * 0.35, kx + 16 * s + sw * 0.8, h - kh * 0.70, kx + sw, h - kh);
+            ctx.stroke();
+          });
+
+          const coralCols = ["#FF7A59", "#F472B6", "#FB923C"];
+          [[w * 0.26, 0], [w * 0.74, 1], [w * 0.42, 2]].forEach(([cx, cIdx]) => {
+            const baseY = h * 0.89;
+            ctx.strokeStyle = hexToRgba(coralCols[cIdx], 0.72);
+            ctx.lineWidth = Math.max(1.8, 5.5 * s);
+            for (let b = -1; b <= 1; b++) {
+              ctx.beginPath(); ctx.moveTo(cx, baseY); ctx.lineTo(cx + b * 14 * s, baseY - (28 - Math.abs(b) * 6) * s); ctx.stroke();
+            }
+          });
+
+          function drawFish(fx, fy, fSize, col, right) {
+            const d = right ? 1 : -1;
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.moveTo(fx + d * fSize, fy);
+            ctx.quadraticCurveTo(fx, fy - fSize * 0.65, fx - d * fSize * 0.8, fy);
+            ctx.lineTo(fx - d * fSize * 1.35, fy - fSize * 0.45);
+            ctx.lineTo(fx - d * fSize * 1.15, fy);
+            ctx.lineTo(fx - d * fSize * 1.35, fy + fSize * 0.45);
+            ctx.lineTo(fx - d * fSize * 0.8, fy);
+            ctx.quadraticCurveTo(fx, fy + fSize * 0.65, fx + d * fSize, fy);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "rgba(255,255,255,0.9)";
+            ctx.beginPath(); ctx.arc(fx + d * fSize * 0.55, fy - fSize * 0.1, Math.max(0.8, fSize * 0.14), 0, TWO_PI); ctx.fill();
+          }
+
+          const f1t = animActive ? phase : 0.35;
+          drawFish(w * (-0.10 + f1t * 1.25), h * 0.38 + wave * 12 * s, 14 * s, "#FF8661", true);
+          drawFish(w * (-0.16 + f1t * 1.25), h * 0.44 + wave * 10 * s, 10 * s, "#FBBF24", true);
+          const f2t = animActive ? (phase + 0.5) % 1 : 0.65;
+          drawFish(w * (1.12 - f2t * 1.25), h * 0.56 + wave2 * 10 * s, 12 * s, "#38BDF8", false);
+
+          [[0.16,0.78,7],[0.24,0.44,4.5],[0.48,0.82,8],[0.62,0.36,5],[0.78,0.64,6.5],[0.86,0.28,4]].forEach(([px, py, rad], idx) => {
+            const prog = animActive ? (py - phase + idx * 0.19 + 2) % 1 : py;
+            const bx = w * px + (animActive ? Math.sin((phase * 2 + idx) * TWO_PI) * 10 * s : 0);
+            const by = h * prog, br = Math.max(2, rad * s);
+            const ba = animActive ? Math.max(0.1, Math.sin(prog * Math.PI)) : 0.78;
+            ctx.fillStyle = hexToRgba("#A5F3FC", 0.25 * ba);
+            ctx.strokeStyle = hexToRgba("#FFFFFF", 0.58 * ba);
+            ctx.lineWidth = Math.max(0.5, 1.1 * s);
+            ctx.beginPath(); ctx.arc(bx, by, br, 0, TWO_PI); ctx.fill(); ctx.stroke();
+          });
+          return;
+        }
+
+        if (themeId === "golden_compass") {
+          const bg = ctx.createLinearGradient(0, 0, 0, h);
+          bg.addColorStop(0, "#060A17"); bg.addColorStop(0.5, "#0D1730"); bg.addColorStop(1, "#080E1F");
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+          const neb = ctx.createRadialGradient(w * 0.28, h * 0.28, 0, w * 0.28, h * 0.28, w * 0.58);
+          neb.addColorStop(0, hexToRgba("#4F46E5", 0.20 + 0.05 * wave));
+          neb.addColorStop(0.5, "rgba(14,165,233,0.08)");
+          neb.addColorStop(1, "transparent");
+          ctx.fillStyle = neb; ctx.fillRect(0, 0, w, h);
+
+          const ccx = w * 0.78, ccy = h * 0.22;
+          const outerR = Math.max(18, Math.min(w, h) * 0.20);
+          const midR = outerR * 0.74, innerR = outerR * 0.45;
+          const halo = ctx.createRadialGradient(ccx, ccy, 0, ccx, ccy, outerR * 2.1);
+          halo.addColorStop(0, hexToRgba("#EBB44C", 0.18 + 0.06 * fastWave));
+          halo.addColorStop(1, "transparent");
+          ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(ccx, ccy, outerR * 2.1, 0, TWO_PI); ctx.fill();
+
+          const cPts = [[w*0.12,h*0.18],[w*0.22,h*0.12],[w*0.34,h*0.20],[w*0.28,h*0.32],[w*0.16,h*0.38]];
+          ctx.strokeStyle = "rgba(147,197,253,0.24)"; ctx.lineWidth = Math.max(0.5, s);
+          ctx.beginPath(); cPts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+          ctx.fillStyle = "rgba(226,232,240,0.80)";
+          cPts.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, Math.max(0.8, 2.2 * s), 0, TWO_PI); ctx.fill(); });
+
+          [[0.08,0.52],[0.24,0.64],[0.44,0.14],[0.56,0.36],[0.38,0.78],[0.64,0.66],[0.86,0.54],[0.14,0.86],[0.52,0.88],[0.90,0.80]].forEach(([sx, sy], idx) => {
+            const tw = animActive ? 0.22 + 0.78 * ((Math.sin((phase * 3 + idx * 0.42) * TWO_PI) + 1) * 0.5) : 0.7;
+            ctx.fillStyle = hexToRgba("#F8FAFC", tw);
+            ctx.beginPath(); ctx.arc(w * sx, h * sy, Math.max(0.7, 2.1 * s), 0, TWO_PI); ctx.fill();
+          });
+
+          const rotOuter = ((animActive ? phase * 360 : 18) * Math.PI) / 180;
+          ctx.save(); ctx.translate(ccx, ccy); ctx.rotate(rotOuter);
+          ctx.strokeStyle = "rgba(235,180,76,0.68)"; ctx.lineWidth = Math.max(0.7, 1.8 * s);
+          ctx.beginPath(); ctx.arc(0, 0, outerR, 0, TWO_PI); ctx.stroke();
+          for (let t = 0; t < 24; t++) {
+            const a = (t * 15 * Math.PI) / 180;
+            const r0 = outerR * (t % 3 === 0 ? 0.85 : 0.91);
+            ctx.lineWidth = (t % 3 === 0 ? 1.5 : 0.9) * s;
+            ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a) * outerR, Math.sin(a) * outerR); ctx.stroke();
+          }
+          ctx.restore();
+
+          ctx.save(); ctx.translate(ccx, ccy); ctx.rotate(-rotOuter * 1.5);
+          ctx.strokeStyle = "rgba(253,230,138,0.42)"; ctx.lineWidth = Math.max(0.5, s);
+          ctx.beginPath(); ctx.arc(0, 0, midR, 0, TWO_PI); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 0, innerR, 0, TWO_PI); ctx.stroke();
+          ctx.restore();
+
+          ctx.save(); ctx.translate(ccx, ccy); ctx.rotate(((wave * 18 - 12) * Math.PI) / 180);
+          ctx.fillStyle = "rgba(253,230,138,0.84)";
+          ctx.beginPath(); ctx.moveTo(0, -midR * 0.92); ctx.lineTo(midR * 0.14, 0); ctx.lineTo(0, midR * 0.92); ctx.lineTo(-midR * 0.14, 0); ctx.closePath(); ctx.fill();
+          ctx.restore();
+
+          ctx.fillStyle = "rgba(56,189,248,0.92)";
+          ctx.beginPath(); ctx.arc(ccx, ccy, Math.max(1.3, 4.2 * s), 0, TWO_PI); ctx.fill();
+
+          const mT = animActive ? (phase * 2) % 1 : 0.35;
+          const mx = w * (0.64 - mT * 0.50), my = h * (0.44 + mT * 0.22);
+          const ma = animActive ? Math.max(0.05, Math.sin(mT * Math.PI)) : 0.75;
+          const mg = ctx.createLinearGradient(mx, my, mx + w * 0.16, my - h * 0.07);
+          mg.addColorStop(0, hexToRgba("#FDE68A", ma)); mg.addColorStop(1, "transparent");
+          ctx.strokeStyle = mg; ctx.lineWidth = Math.max(0.8, 2.2 * s); ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + w * 0.16, my - h * 0.07); ctx.stroke();
+
+          ctx.fillStyle = "rgba(4,7,17,0.92)";
+          ctx.beginPath(); ctx.moveTo(0, h * 0.87); ctx.quadraticCurveTo(w * 0.30, h * 0.80, w * 0.60, h * 0.86); ctx.quadraticCurveTo(w * 0.82, h * 0.90, w, h * 0.83); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+          const dx = w * 0.18, dy = h * 0.84, dr = Math.max(6, 26 * s);
+          ctx.fillStyle = "#070C1A"; ctx.beginPath(); ctx.arc(dx, dy, dr, Math.PI, 0); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "rgba(235,180,76,0.55)"; ctx.lineWidth = Math.max(1, 3 * s);
+          ctx.beginPath(); ctx.moveTo(dx + dr * 0.2, dy - dr * 0.55); ctx.lineTo(dx + dr * 1.1, dy - dr * 1.35); ctx.stroke();
+          return;
+        }
+
+        if (themeId === "cozy_fireplace") {
+          const bg = ctx.createLinearGradient(0, 0, 0, h);
+          bg.addColorStop(0, "#190F0C"); bg.addColorStop(0.5, "#130B08"); bg.addColorStop(1, "#0B0604");
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+          const wl = w * 0.07, wt = h * 0.09, ww = w * 0.38, wh = h * 0.34;
+          const wg = ctx.createLinearGradient(wl, wt, wl, wt + wh);
+          wg.addColorStop(0, "#132238"); wg.addColorStop(1, "#1D324E");
+          ctx.fillStyle = wg; ctx.beginPath(); ctx.roundRect(wl, wt, ww, wh, 12 * s); ctx.fill();
+          ctx.fillStyle = "rgba(252,211,77,0.22)"; ctx.beginPath(); ctx.arc(wl + ww * 0.28, wt + wh * 0.72, Math.max(4, 16 * s), 0, TWO_PI); ctx.fill();
+          ctx.fillStyle = "rgba(147,197,253,0.20)"; ctx.beginPath(); ctx.arc(wl + ww * 0.72, wt + wh * 0.66, Math.max(3.5, 14 * s), 0, TWO_PI); ctx.fill();
+
+          [[0.12,0.14],[0.20,0.28],[0.28,0.18],[0.36,0.34],[0.16,0.36],[0.32,0.25]].forEach(([rx, ry], idx) => {
+            const t = animActive ? (ry + phase * 3 + idx * 0.17) % 1 : idx * 0.16;
+            const dx = wl + Math.max(0.08, Math.min(0.92, (rx - 0.07) / 0.38)) * ww;
+            const dy = wt + t * (wh - 18 * s);
+            ctx.strokeStyle = hexToRgba("#BAE6FD", 0.42 * Math.max(0.15, Math.sin(t * Math.PI)));
+            ctx.lineWidth = Math.max(0.6, 1.5 * s); ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(dx - 4 * s, dy + 14 * s); ctx.stroke();
+          });
+
+          ctx.strokeStyle = "rgba(62,36,25,0.9)"; ctx.lineWidth = Math.max(1, 2.6 * s);
+          ctx.beginPath(); ctx.roundRect(wl, wt, ww, wh, 12 * s); ctx.stroke();
+          ctx.lineWidth = Math.max(0.8, 2 * s);
+          ctx.beginPath(); ctx.moveTo(wl + ww * 0.5, wt); ctx.lineTo(wl + ww * 0.5, wt + wh); ctx.moveTo(wl, wt + wh * 0.52); ctx.lineTo(wl + ww, wt + wh * 0.52); ctx.stroke();
+
+          const hx = w * 0.74, hy = h * 0.89;
+          const hr = Math.max(1, w * (0.56 + 0.07 * fastWave));
+          const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, hr);
+          hg.addColorStop(0, hexToRgba("#FF7B29", 0.36 + 0.08 * fastWave));
+          hg.addColorStop(0.5, "rgba(217,83,30,0.14)");
+          hg.addColorStop(1, "transparent");
+          ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(hx, hy, hr, 0, TWO_PI); ctx.fill();
+
+          const fSway = wave * 8 * s + fastWave * 5 * s;
+          const fH = (58 + 10 * fastWave) * s;
+          ctx.fillStyle = "rgba(234,88,12,0.72)";
+          ctx.beginPath(); ctx.moveTo(hx - 36 * s, hy);
+          ctx.bezierCurveTo(hx - 42 * s, hy - fH * 0.45, hx - 10 * s + fSway, hy - fH * 0.8, hx + fSway * 0.7, hy - fH);
+          ctx.bezierCurveTo(hx + 22 * s + fSway, hy - fH * 0.72, hx + 42 * s, hy - fH * 0.4, hx + 36 * s, hy); ctx.closePath(); ctx.fill();
+
+          const iH = fH * 0.68;
+          ctx.fillStyle = "rgba(251,191,36,0.85)";
+          ctx.beginPath(); ctx.moveTo(hx - 20 * s, hy);
+          ctx.bezierCurveTo(hx - 24 * s, hy - iH * 0.4, hx - 6 * s - fSway * 0.6, hy - iH * 0.85, hx - fSway * 0.4, hy - iH);
+          ctx.bezierCurveTo(hx + 12 * s, hy - iH * 0.75, hx + 24 * s, hy - iH * 0.38, hx + 20 * s, hy); ctx.closePath(); ctx.fill();
+
+          ctx.fillStyle = "#28160F";
+          ctx.beginPath(); ctx.roundRect(hx - 44 * s, hy - 4 * s, 88 * s, 14 * s, 6 * s); ctx.fill();
+
+          [[0.66,0.84],[0.72,0.78],[0.79,0.82],[0.84,0.75],[0.69,0.68],[0.76,0.64],[0.62,0.58],[0.82,0.56]].forEach(([ex, ey], idx) => {
+            const prog = animActive ? (ey - phase * 1.4 + idx * 0.19 + 4) % 0.65 : ey - 0.35;
+            const dy = h * (0.88 - prog * 0.85);
+            const dx = w * ex + (animActive ? Math.sin((phase * 3 + idx) * TWO_PI) * 18 * s : 0);
+            ctx.fillStyle = hexToRgba("#FDBA74", 0.85 * Math.max(0, Math.min(1, 1 - prog / 0.65)));
+            ctx.beginPath(); ctx.arc(dx, dy, Math.max(0.9, 2.6 * s), 0, TWO_PI); ctx.fill();
+          });
+          return;
+        }
+
+        if (themeId === "zen_koi") {
+          const bg = ctx.createLinearGradient(0, 0, 0, h);
+          bg.addColorStop(0, "#041719"); bg.addColorStop(0.5, "#08282B"); bg.addColorStop(1, "#041517");
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+          const cR = Math.max(1, w * (0.42 + 0.06 * wave));
+          const cx0 = w * (0.48 + 0.08 * wave), cy0 = h * 0.44;
+          const cg = ctx.createRadialGradient(cx0, cy0, 0, cx0, cy0, cR);
+          cg.addColorStop(0, hexToRgba("#2DD4BF", 0.16 + 0.05 * fastWave)); cg.addColorStop(1, "transparent");
+          ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(cx0, cy0, cR, 0, TWO_PI); ctx.fill();
+
+          const padX = w * 0.22, padY = h * 0.22, padR = Math.max(7, 28 * s);
+          ctx.lineWidth = Math.max(0.6, 1.4 * s);
+          for (let r = 0; r < 3; r++) {
+            const prog = animActive ? (phase + r * 0.33) % 1 : 0.25 + r * 0.28;
+            ctx.strokeStyle = hexToRgba("#99F6E4", 0.28 * (1 - prog));
+            ctx.beginPath(); ctx.arc(padX, padY, padR * (1.2 + prog * 1.9), 0, TWO_PI); ctx.stroke();
+          }
+
+          function drawKoi(cx, cy, deg, len, col1, col2, tailOff) {
+            ctx.save(); ctx.translate(cx, cy); ctx.rotate((deg * Math.PI) / 180);
+            ctx.fillStyle = "rgba(0,0,0,0.24)";
+            ctx.beginPath(); ctx.ellipse(4 * s, 5 * s, len * 0.45, len * 0.20, 0, 0, TWO_PI); ctx.fill();
+            ctx.fillStyle = col1;
+            ctx.beginPath();
+            ctx.moveTo(len * 0.50, 0);
+            ctx.bezierCurveTo(len * 0.30, -len * 0.24, -len * 0.15, -len * 0.16, -len * 0.42, tailOff * 0.4);
+            ctx.lineTo(-len * 0.64, -len * 0.16 + tailOff);
+            ctx.quadraticCurveTo(-len * 0.50, tailOff * 0.6, -len * 0.64, len * 0.16 + tailOff);
+            ctx.lineTo(-len * 0.42, tailOff * 0.4);
+            ctx.bezierCurveTo(-len * 0.15, len * 0.16, len * 0.30, len * 0.24, len * 0.50, 0);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = col2;
+            ctx.beginPath(); ctx.arc(len * 0.22, -len * 0.03, Math.max(1.5, len * 0.13), 0, TWO_PI); ctx.fill();
+            ctx.beginPath(); ctx.arc(-len * 0.08, len * 0.03, Math.max(1.2, len * 0.10), 0, TWO_PI); ctx.fill();
+            ctx.restore();
+          }
+
+          const t1 = phase * TWO_PI;
+          drawKoi(w * 0.56 + Math.cos(t1) * w * 0.20, h * 0.52 + Math.sin(t1 * 2) * h * 0.16, phase * 360 + 25, 44 * s, "#FF7A45", "#FFF5EE", (animActive ? Math.sin(phase * TWO_PI * 5) : 0.4) * 6 * s);
+          const t2 = (phase + 0.5) * TWO_PI;
+          drawKoi(w * 0.44 - Math.cos(t2) * w * 0.18, h * 0.62 + Math.sin(t2 * 2) * h * 0.14, -phase * 360 + 165, 34 * s, "#FBBF24", "#FFFBEB", (animActive ? Math.cos(phase * TWO_PI * 5) : -0.4) * 5 * s);
+
+          ctx.fillStyle = "rgba(20,108,91,0.85)";
+          ctx.beginPath(); ctx.moveTo(padX, padY); ctx.arc(padX, padY, padR, (25 * Math.PI) / 180, (340 * Math.PI) / 180); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "rgba(15,86,73,0.78)";
+          ctx.beginPath(); ctx.moveTo(w * 0.84, h * 0.82); ctx.arc(w * 0.84, h * 0.82, Math.max(5.5, 22 * s), (210 * Math.PI) / 180, (525 * Math.PI) / 180); ctx.closePath(); ctx.fill();
+
+          const lx = padX - padR * 0.18, ly = padY - padR * 0.10, lr = 13 * s;
+          ctx.fillStyle = "rgba(251,207,232,0.94)";
+          for (let i = 0; i < 5; i++) {
+            ctx.save(); ctx.translate(lx, ly); ctx.rotate(((i * 72 - 18) * Math.PI) / 180);
+            ctx.beginPath(); ctx.ellipse(0, -lr * 0.55, lr * 0.28, lr * 0.5, 0, 0, TWO_PI); ctx.fill(); ctx.restore();
+          }
+          ctx.fillStyle = "#FDE047"; ctx.beginPath(); ctx.arc(lx, ly, Math.max(1, lr * 0.22), 0, TWO_PI); ctx.fill();
+          return;
+        }
+
+        if (themeId === "silk_sand") {
+          const bg = ctx.createLinearGradient(0, 0, 0, h);
+          bg.addColorStop(0, "#FAF7F2"); bg.addColorStop(0.5, "#F2ECE2"); bg.addColorStop(1, "#E7DFD3");
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+          const acx = w * 0.50, aty = h * 0.10, ar = w * 0.34, aby = h * 0.84;
+          ctx.fillStyle = "rgba(255,255,255,0.56)";
+          ctx.beginPath(); ctx.arc(acx, aty + ar, ar, Math.PI, 0); ctx.lineTo(acx + ar, aby); ctx.lineTo(acx - ar, aby); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "rgba(203,184,161,0.52)"; ctx.lineWidth = Math.max(0.8, 2.2 * s);
+          ctx.beginPath(); ctx.arc(acx, aty + ar, ar, Math.PI, 0); ctx.moveTo(acx - ar, aty + ar); ctx.lineTo(acx - ar, aby); ctx.moveTo(acx + ar, aty + ar); ctx.lineTo(acx + ar, aby); ctx.stroke();
+
+          const l1 = wave * 14 * s, l2 = wave2 * 11 * s;
+          const sg1 = ctx.createLinearGradient(0, 0, w * 0.44, h * 0.34);
+          sg1.addColorStop(0, "rgba(255,255,255,0.78)"); sg1.addColorStop(1, "rgba(231,218,201,0.56)");
+          ctx.fillStyle = sg1;
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(w * 0.44, 0);
+          ctx.bezierCurveTo(w * 0.34, h * 0.18 + l1, w * 0.18, h * 0.24 - l2, 0, h * 0.34 + l1); ctx.closePath(); ctx.fill();
+
+          const sg2 = ctx.createLinearGradient(0, h * 0.54, 0, h);
+          sg2.addColorStop(0, "rgba(255,255,255,0.56)"); sg2.addColorStop(1, "rgba(229,218,203,0.48)");
+          ctx.fillStyle = sg2;
+          ctx.beginPath(); ctx.moveTo(0, h * 0.64 + l1);
+          ctx.bezierCurveTo(w * 0.28, h * 0.54 - l2, w * 0.64, h * 0.74 + l1, w, h * 0.60 - l1);
+          ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+
+          const sg3 = ctx.createLinearGradient(0, h * 0.66, 0, h);
+          sg3.addColorStop(0, "rgba(234,224,211,0.62)"); sg3.addColorStop(1, "rgba(216,203,185,0.70)");
+          ctx.fillStyle = sg3;
+          ctx.beginPath(); ctx.moveTo(0, h * 0.75 - l2);
+          ctx.bezierCurveTo(w * 0.34, h * 0.66 + l1, w * 0.72, h * 0.83 - l2, w, h * 0.71 + l2);
+          ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+
+          const mobX = w * 0.82;
+          ctx.save(); ctx.translate(mobX, 0); ctx.rotate((wave * 4.5 * Math.PI) / 180);
+          ctx.strokeStyle = "rgba(179,152,121,0.72)"; ctx.lineWidth = Math.max(0.5, 1.3 * s);
+          const p1 = [0, h * 0.14], p2 = [-16 * s, h * 0.21], p3 = [14 * s, h * 0.24], cr = [0, h * 0.31];
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(...p1); ctx.moveTo(...p1); ctx.lineTo(...p2); ctx.moveTo(...p1); ctx.lineTo(...p3); ctx.moveTo(...p1); ctx.lineTo(...cr); ctx.stroke();
+          [[p1, 6.5 * s], [p2, 5.2 * s], [p3, 4.8 * s]].forEach(([pt, pr]) => {
+            ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(pt[0], pt[1], pr, 0, TWO_PI); ctx.fill();
+          });
+          ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.strokeStyle = "rgba(184,158,126,0.75)";
+          ctx.beginPath(); ctx.moveTo(cr[0], cr[1] - 12 * s); ctx.lineTo(cr[0] + 8 * s, cr[1]); ctx.lineTo(cr[0], cr[1] + 14 * s); ctx.lineTo(cr[0] - 8 * s, cr[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.restore();
+
+          const ty = h * 0.86;
+          ctx.fillStyle = "rgba(216,204,189,0.88)"; ctx.fillRect(0, ty, w, h - ty);
+          ctx.fillStyle = "#D6C7B5"; ctx.beginPath(); ctx.roundRect(w * 0.05, ty - 10 * s, 64 * s, 11 * s, 3 * s); ctx.fill();
+          ctx.fillStyle = "#F6F2EC"; ctx.beginPath(); ctx.roundRect(w * 0.08, ty - 19 * s, 52 * s, 9 * s, 3 * s); ctx.fill();
+
+          const vx = w * 0.84, vy = ty + 4 * s;
+          [[-18, 98], [-4, 114], [12, 92]].forEach(([ang, lenDp], idx) => {
+            const rad = ((-90 + ang + wave * (7 + idx * 2)) * Math.PI) / 180;
+            const sl = lenDp * s;
+            ctx.strokeStyle = "rgba(158,135,109,0.72)"; ctx.lineWidth = Math.max(0.6, 1.8 * s);
+            ctx.beginPath(); ctx.moveTo(vx, vy - 32 * s); ctx.lineTo(vx + Math.cos(rad) * sl, vy - 32 * s + Math.sin(rad) * sl); ctx.stroke();
+            for (let p = 0; p <= 5; p++) {
+              const t = 0.58 + p * 0.08;
+              const px = vx + Math.cos(rad) * (sl * t), py = vy - 32 * s + Math.sin(rad) * (sl * t);
+              ctx.fillStyle = "rgba(251,247,240,0.86)"; ctx.beginPath(); ctx.arc(px, py, Math.max(2, (7.5 - p * 0.7) * s), 0, TWO_PI); ctx.fill();
+            }
+          });
+          ctx.fillStyle = "#F6F2EC"; ctx.strokeStyle = "rgba(181,161,138,0.55)";
+          ctx.beginPath(); ctx.moveTo(vx - 10 * s, vy - 34 * s); ctx.lineTo(vx + 10 * s, vy - 34 * s);
+          ctx.bezierCurveTo(vx + 20 * s, vy - 18 * s, vx + 18 * s, vy - 4 * s, vx + 12 * s, vy);
+          ctx.lineTo(vx - 12 * s, vy); ctx.bezierCurveTo(vx - 18 * s, vy - 4 * s, vx - 20 * s, vy - 18 * s, vx - 10 * s, vy - 34 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+          return;
+        }
+
+        if (themeId === "white_jasmine") {
+          const bg = ctx.createLinearGradient(0, 0, 0, h);
+          bg.addColorStop(0, "#F2F7F3"); bg.addColorStop(0.5, "#E4EDE7"); bg.addColorStop(1, "#D8E5DC");
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+          const sunR = Math.max(1, w * (0.58 + 0.07 * wave));
+          const sg = ctx.createRadialGradient(w * 0.24, h * 0.14, 0, w * 0.24, h * 0.14, sunR);
+          sg.addColorStop(0, "rgba(255,255,255,0.90)"); sg.addColorStop(0.5, hexToRgba("#FEF9E7", 0.42 + 0.08 * fastWave)); sg.addColorStop(1, "transparent");
+          ctx.fillStyle = sg; ctx.fillRect(0, 0, w, h);
+
+          ctx.strokeStyle = "rgba(71,105,82,0.78)"; ctx.lineCap = "round"; ctx.lineWidth = Math.max(1.4, 4.2 * s);
+          ctx.beginPath(); ctx.moveTo(w, h * 0.08); ctx.bezierCurveTo(w * 0.82, h * 0.15, w * 0.68, h * 0.12, w * 0.48, h * 0.24); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, h * 0.88); ctx.bezierCurveTo(w * 0.16, h * 0.81, w * 0.30, h * 0.87, w * 0.46, h * 0.74); ctx.stroke();
+          ctx.lineWidth = Math.max(0.8, 2.4 * s);
+          ctx.beginPath(); ctx.moveTo(0, h * 0.16); ctx.bezierCurveTo(w * 0.10, h * 0.20, w * 0.18, h * 0.18, w * 0.26, h * 0.27); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(w, h * 0.90); ctx.bezierCurveTo(w * 0.88, h * 0.85, w * 0.78, h * 0.89, w * 0.68, h * 0.80); ctx.stroke();
+
+          function drawLeaf(lx, ly, len, deg, col) {
+            ctx.save(); ctx.translate(lx, ly); ctx.rotate((deg * Math.PI) / 180);
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(-len * 0.36, -len * 0.35, -len * 0.30, -len * 0.90, 0, -len);
+            ctx.bezierCurveTo(len * 0.30, -len * 0.90, len * 0.36, -len * 0.35, 0, 0); ctx.closePath(); ctx.fill();
+            ctx.restore();
+          }
+
+          const ls = wave * 6.5;
+          drawLeaf(w * 0.72, h * 0.16, 28 * s, -132 + ls, "rgba(83,130,98,0.72)");
+          drawLeaf(w * 0.86, h * 0.14, 30 * s, 145 - ls, "rgba(107,155,123,0.68)");
+          drawLeaf(w * 0.62, h * 0.20, 24 * s, -52 + ls, "rgba(136,184,151,0.62)");
+          drawLeaf(w * 0.12, h * 0.84, 29 * s, -34 + ls, "rgba(83,130,98,0.72)");
+          drawLeaf(w * 0.26, h * 0.83, 26 * s, 50 - ls, "rgba(107,155,123,0.68)");
+          drawLeaf(w * 0.84, h * 0.85, 24 * s, -38 - ls, "rgba(83,130,98,0.72)");
+
+          function drawJasmine(cx, cy, r, rot) {
+            ctx.fillStyle = "rgba(93,122,104,0.18)";
+            ctx.beginPath(); ctx.arc(cx + 2.5 * s, cy + 4.5 * s, r * 1.1, 0, TWO_PI); ctx.fill();
+            ctx.strokeStyle = "rgba(177,200,185,0.72)"; ctx.lineWidth = Math.max(0.45, s);
+            for (let i = 0; i < 6; i++) {
+              ctx.save(); ctx.translate(cx, cy); ctx.rotate(((rot + i * 60) * Math.PI) / 180);
+              ctx.fillStyle = "rgba(233,240,235,0.95)";
+              ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(-r * 0.46, -r * 0.28, -r * 0.44, -r * 0.96, 0, -r);
+              ctx.bezierCurveTo(r * 0.44, -r * 0.96, r * 0.46, -r * 0.28, 0, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+              ctx.restore();
+            }
+            const ir = r * 0.74;
+            for (let i = 0; i < 5; i++) {
+              ctx.save(); ctx.translate(cx, cy); ctx.rotate(((rot + 30 + i * 72) * Math.PI) / 180);
+              ctx.fillStyle = "rgba(255,255,255,0.98)";
+              ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(-ir * 0.42, -ir * 0.28, -ir * 0.38, -ir * 0.96, 0, -ir);
+              ctx.bezierCurveTo(ir * 0.38, -ir * 0.96, ir * 0.42, -ir * 0.28, 0, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+              ctx.restore();
+            }
+            ctx.fillStyle = "#FEF08A"; ctx.beginPath(); ctx.arc(cx, cy, Math.max(0.9, r * 0.16), 0, TWO_PI); ctx.fill();
+          }
+
+          drawJasmine(w * 0.84, h * 0.14, 25 * s, 10 + wave * 4);
+          drawJasmine(w * 0.66, h * 0.09, 18 * s, -22 - wave * 3);
+          drawJasmine(w * 0.58, h * 0.21, 21 * s, 32 + wave * 4);
+          drawJasmine(w * 0.14, h * 0.18, 17 * s, 26 + wave * 3);
+          drawJasmine(w * 0.17, h * 0.84, 23 * s, 18 - wave * 4);
+          drawJasmine(w * 0.36, h * 0.79, 17 * s, -15 + wave * 3);
+          drawJasmine(w * 0.81, h * 0.85, 19 * s, 40 - wave * 3);
+
+          [[0.16,0.18,20],[0.38,0.32,-32],[0.54,0.48,45],[0.78,0.38,-18],[0.64,0.68,28],[0.26,0.56,52],[0.48,0.84,-24]].forEach(([px, py, rot], idx) => {
+            const dt = animActive ? (py + phase * 0.85 + idx * 0.13) % 1 : py;
+            const dx = w * px + (animActive ? Math.sin((phase * 2 + idx * 0.28) * TWO_PI) * 24 * s : 0);
+            const dy = h * dt;
+            ctx.save(); ctx.translate(dx, dy); ctx.rotate(((rot + wave * 38) * Math.PI) / 180);
+            ctx.fillStyle = hexToRgba("#FFFFFF", animActive ? Math.max(0.10, 0.92 * Math.sin(dt * Math.PI)) : 0.80);
+            ctx.beginPath(); ctx.ellipse(0, 0, 5.5 * s, 8.5 * s, 0, 0, TWO_PI); ctx.fill();
+            ctx.restore();
+          });
+          return;
+        }
+
+        // Обычная тема (else в NoteThemeArtwork.kt)
+        ctx.fillStyle = "#060b08";
+        ctx.fillRect(0, 0, w, h);
+        const cx = w * (0.78 + 0.06 * wave), cy = h * 0.20, gr = Math.max(1, w * (0.55 + 0.08 * wave));
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, gr);
+        g.addColorStop(0, hexToRgba("#9ef2b8", 0.14 + 0.04 * fastWave));
+        g.addColorStop(1, "transparent");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
       }
 
-      sceneButtons.forEach((btn) => {
-        btn.addEventListener("click", () => applyScene(btn.dataset.scenePick));
-      });
-      applyScene(root.dataset.scene || "dark");
+      // Применение выбранной темы на сайт + телефон
+      let currentThemeId = "";
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      const phoneCanvas = document.getElementById("phone-theme-canvas");
+      const phoneCtx = phoneCanvas ? phoneCanvas.getContext("2d") : null;
+      const activeSceneLabel = document.getElementById("active-scene-label");
+      const phoneNoteSceneTitle = document.getElementById("phone-note-scene-title");
 
-      // Переключение Главный экран <-> В заметке внутри телефона
+      function applyTheme(themeId) {
+        const key = NOTE_THEMES[themeId] ? themeId : "";
+        const spec = NOTE_THEMES[key];
+        currentThemeId = key;
+        root.dataset.themeId = key;
+        root.style.colorScheme = spec.isDark ? "dark" : "light";
+        root.style.setProperty("--bg", spec.surfaceTint);
+        root.style.setProperty("--surface", spec.surface2);
+        root.style.setProperty("--surface-2", spec.surface2);
+        root.style.setProperty("--text", spec.textColor);
+        root.style.setProperty("--muted", spec.mutedColor);
+        root.style.setProperty("--accent", spec.accentColor);
+        root.style.setProperty("--accent-contrast", spec.accentContrast);
+        root.style.setProperty("--border", hexToRgba(spec.accentColor, spec.isDark ? 0.26 : 0.30));
+        root.style.setProperty("--border-strong", hexToRgba(spec.accentColor, 0.48));
+        root.style.setProperty("--glass", hexToRgba(spec.surface2, spec.isDark ? 0.74 : 0.80));
+        root.style.setProperty("--glass-strong", hexToRgba(spec.surface2, spec.isDark ? 0.90 : 0.94));
+        root.style.setProperty("--card-overlay", spec.isDark ? "rgba(0, 0, 0, 0.38)" : "rgba(255, 255, 255, 0.74)");
+        root.style.setProperty("--shadow", spec.isDark ? "0 28px 80px rgba(0, 0, 0, 0.55)" : "0 22px 64px rgba(24, 32, 26, 0.10)");
+
+        if (themeMeta) themeMeta.setAttribute("content", spec.surfaceTint);
+        if (activeSceneLabel) activeSceneLabel.textContent = spec.title;
+        if (phoneNoteSceneTitle) phoneNoteSceneTitle.textContent = spec.title;
+
+        document.querySelectorAll(".scene-pill[data-theme-pick]").forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(btn.dataset.themePick === key));
+        });
+        document.querySelectorAll("[data-scene-card]").forEach((card) => {
+          card.classList.toggle("is-selected", card.dataset.sceneCard === key);
+        });
+
+        if (phoneCtx) {
+          renderThemeArtwork(phoneCtx, phoneCanvas.width, phoneCanvas.height, currentThemeId, 0.22, !reducedMotion);
+        }
+      }
+
+      document.querySelectorAll("[data-theme-pick]").forEach((btn) => {
+        btn.addEventListener("click", () => applyTheme(btn.dataset.themePick));
+      });
+      applyTheme("");
+
+      // Отрисовка 8 карточек сцен (статично + анимация при наведении на ПК)
+      const sceneTiles = Array.from(document.querySelectorAll("[data-scene-card]"));
+      let hoveredTileId = null;
+
+      sceneTiles.forEach((tile) => {
+        const canvas = tile.querySelector("canvas");
+        const id = tile.dataset.sceneCard;
+        if (canvas) {
+          const ctx = canvas.getContext("2d");
+          renderThemeArtwork(ctx, canvas.width, canvas.height, id, 0.24, false);
+        }
+        if (!isMobile && !reducedMotion) {
+          tile.addEventListener("pointerenter", () => { hoveredTileId = id; });
+          tile.addEventListener("pointerleave", () => { if (hoveredTileId === id) hoveredTileId = null; });
+        }
+      });
+
+      // Главный цикл анимации живой сцены в телефоне (8.5 сек, как в NoteTheme.kt)
+      if (!reducedMotion) {
+        let startTs = performance.now();
+        function animLoop(now) {
+          const phase = ((now - startTs) % 8500) / 8500;
+          if (phoneCtx && !document.hidden) {
+            renderThemeArtwork(phoneCtx, phoneCanvas.width, phoneCanvas.height, currentThemeId, phase, true);
+          }
+          if (hoveredTileId && !document.hidden) {
+            const tile = document.querySelector(`[data-scene-card="${hoveredTileId}"]`);
+            const c = tile && tile.querySelector("canvas");
+            if (c) renderThemeArtwork(c.getContext("2d"), c.width, c.height, hoveredTileId, phase, true);
+          }
+          requestAnimationFrame(animLoop);
+        }
+        if (!isMobile) {
+          requestAnimationFrame(animLoop);
+        }
+      }
+
+      // Переключение Главный экран <-> В заметке
       const modeBtns = document.querySelectorAll("[data-phone-mode]");
       const phoneViews = document.querySelectorAll("[data-phone-view]");
-
       function setPhoneMode(mode) {
         modeBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.phoneMode === mode)));
         phoneViews.forEach((v) => v.classList.toggle("is-active", v.dataset.phoneView === mode));
       }
+      modeBtns.forEach((b) => b.addEventListener("click", () => setPhoneMode(b.dataset.phoneMode)));
+      document.querySelectorAll("[data-open-note]").forEach((el) => el.addEventListener("click", () => setPhoneMode("note")));
 
-      modeBtns.forEach((btn) => {
-        btn.addEventListener("click", () => setPhoneMode(btn.dataset.phoneMode));
-      });
-      document.querySelectorAll("[data-open-note]").forEach((el) => {
-        el.addEventListener("click", () => setPhoneMode("note"));
-      });
-
-      // Интерактивный чек-лист в телефоне
       const checkSvg = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12l5 5L20 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
       document.querySelectorAll("#hero-checklist .check-item").forEach((item) => {
         item.addEventListener("click", () => {
@@ -2476,18 +2731,15 @@
         });
       });
 
-      // Прогресс скролла
-      function updateScroll() {
+      // Прогресс скролла и появление секций
+      const progress = document.querySelector(".scroll-progress");
+      window.addEventListener("scroll", () => {
         const max = document.documentElement.scrollHeight - window.innerHeight;
-        const pct = max > 0 ? Math.min(100, (window.scrollY * 100) / max) : 0;
-        if (progress) progress.style.width = `${pct}%`;
-      }
-      window.addEventListener("scroll", updateScroll, { passive: true });
-      updateScroll();
+        if (progress) progress.style.width = `${max > 0 ? Math.min(100, (window.scrollY * 100) / max) : 0}%`;
+      }, { passive: true });
 
-      // Появление секций
       const reveals = document.querySelectorAll(".reveal");
-      if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if ("IntersectionObserver" in window && !reducedMotion) {
         const io = new IntersectionObserver((entries, obs) => {
           entries.forEach((entry) => {
             if (entry.isIntersecting) {
@@ -2501,499 +2753,128 @@
         reveals.forEach((el) => el.classList.add("is-visible"));
       }
 
-      // Мини-демо «Клавиатура -> заметка»
+      // Демо «Клавиатура -> заметка»
       const typedEl = document.getElementById("kbd-typed");
       const stageEl = document.getElementById("kbd-stage");
       const keys = Array.from(document.querySelectorAll("#kbd-keys .kbd-key"));
       const replayBtn = document.getElementById("replay-kbd-btn");
-      const targetPhrase = "ЗАМЕТКИ 4.0";
-      let typingTimer = null;
+      const phrase = "ЗАМЕТКИ 4.0";
+      let kbdTimer = null;
 
       function runKeyboardDemo() {
         if (!typedEl || !stageEl) return;
-        if (typingTimer) clearTimeout(typingTimer);
+        if (kbdTimer) clearTimeout(kbdTimer);
         typedEl.textContent = "";
         let idx = 0;
-
         function step() {
-          if (idx >= targetPhrase.length) return;
-          const ch = targetPhrase[idx];
-          idx += 1;
-
-          const matchedKey = keys.find((k) => k.textContent.trim() === ch) || keys[idx % keys.length];
-          if (matchedKey) {
-            matchedKey.classList.add("is-hit");
-            setTimeout(() => matchedKey.classList.remove("is-hit"), 180);
-
+          if (idx >= phrase.length) return;
+          const ch = phrase[idx++];
+          const keyEl = keys.find((k) => k.textContent.trim() === ch) || keys[idx % keys.length];
+          if (keyEl) {
+            keyEl.classList.add("is-hit");
+            setTimeout(() => keyEl.classList.remove("is-hit"), 170);
             if (!isMobile && typeof Element.prototype.animate === "function" && ch.trim()) {
-              const kr = matchedKey.getBoundingClientRect();
-              const sr = stageEl.getBoundingClientRect();
-              const tr = typedEl.getBoundingClientRect();
-              const glyph = document.createElement("span");
-              glyph.className = "flying-glyph";
-              glyph.textContent = ch;
-              glyph.style.left = `${kr.left - sr.left + kr.width / 2 - 4}px`;
-              glyph.style.top = `${kr.top - sr.top}px`;
-              stageEl.appendChild(glyph);
-              const dx = (tr.right - sr.left) - (kr.left - sr.left) - 4;
-              const dy = (tr.top - sr.top) - (kr.top - sr.top);
-              glyph.animate(
-                [
-                  { transform: "translate(0,0) scale(1)", opacity: 1 },
-                  { transform: `translate(${dx}px, ${dy}px) scale(0.85)`, opacity: 0 }
-                ],
-                { duration: 240, easing: "cubic-bezier(.2,.8,.3,1)" }
-              ).addEventListener("finish", () => glyph.remove());
+              const kr = keyEl.getBoundingClientRect(), sr = stageEl.getBoundingClientRect(), tr = typedEl.getBoundingClientRect();
+              const g = document.createElement("span");
+              g.className = "flying-glyph"; g.textContent = ch;
+              g.style.left = `${kr.left - sr.left + kr.width / 2 - 4}px`;
+              g.style.top = `${kr.top - sr.top}px`;
+              stageEl.appendChild(g);
+              g.animate([
+                { transform: "translate(0,0) scale(1)", opacity: 1 },
+                { transform: `translate(${(tr.right - sr.left) - (kr.left - sr.left)}px, ${(tr.top - sr.top) - (kr.top - sr.top)}px) scale(0.85)`, opacity: 0 }
+              ], { duration: 230, easing: "cubic-bezier(.2,.8,.3,1)" }).addEventListener("finish", () => g.remove());
             }
           }
-
           typedEl.textContent += ch;
-          typingTimer = setTimeout(step, 190);
+          kbdTimer = setTimeout(step, 185);
         }
         step();
       }
-
       if (replayBtn) replayBtn.addEventListener("click", runKeyboardDemo);
-      setTimeout(runKeyboardDemo, 700);
+      setTimeout(runKeyboardDemo, 600);
 
-      // Студия иконки (SweepGradient + Мини-пейнт с симметрией)
+      // Студия иконки
       const paintCanvas = document.getElementById("icon-paint-canvas");
       if (paintCanvas) {
         const ctx = paintCanvas.getContext("2d");
-        const GRADIENTS = {
+        const GRADS = {
           emerald: ["#52f295", "#4bf2d4", "#9ef2b8", "#1d7a4f", "#52f295"],
-          tokyo: ["#5ce1ff", "#ff6eb4", "#939eff", "#1b295e", "#5ce1ff"],
-          sunset: ["#ffad5c", "#ff7676", "#f0e665", "#a83a2a", "#ffad5c"],
-          pearl: ["#f6f3ec", "#d8c3a5", "#9f784c", "#e7dccb", "#f6f3ec"]
+          tokyo: ["#38BDF8", "#EC4899", "#939eff", "#1b295e", "#38BDF8"],
+          sunset: ["#EBB44C", "#FF8661", "#F5B851", "#78350F", "#EBB44C"],
+          pearl: ["#FAF7F2", "#CBB8A1", "#8C735B", "#E7DAC9", "#FAF7F2"]
         };
-        let currentGrad = "emerald";
-        let symmetry = 4;
+        let curGrad = "emerald", sym = 4, activeStroke = null;
         const strokes = [];
-        let activeStroke = null;
 
-        function drawIconStudio() {
-          const w = paintCanvas.width;
-          const h = paintCanvas.height;
-          const cx = w / 2;
-          const cy = h / 2;
+        function drawStudio() {
+          const w = paintCanvas.width, h = paintCanvas.height, cx = w / 2, cy = h / 2;
           ctx.clearRect(0, 0, w, h);
+          const cols = GRADS[curGrad];
+          const g = typeof ctx.createConicGradient === "function"
+            ? ctx.createConicGradient(-Math.PI / 4, cx, cy)
+            : ctx.createLinearGradient(0, 0, w, h);
+          cols.forEach((c, i) => g.addColorStop(i / (cols.length - 1), c));
+          ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
 
-          // Замкнутый круговой градиент
-          const colors = GRADIENTS[currentGrad];
-          let grad;
-          if (typeof ctx.createConicGradient === "function") {
-            grad = ctx.createConicGradient(-Math.PI / 4, cx, cy);
-          } else {
-            grad = ctx.createLinearGradient(0, 0, w, h);
-          }
-          colors.forEach((c, i) => grad.addColorStop(i / (colors.length - 1), c));
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, 0, w, h);
-
-          // Мягкий верхний блик сквиркла
           const sheen = ctx.createRadialGradient(cx * 0.65, cy * 0.45, 10, cx, cy, w * 0.75);
-          sheen.addColorStop(0, "rgba(255,255,255,0.34)");
-          sheen.addColorStop(0.55, "rgba(255,255,255,0.04)");
-          sheen.addColorStop(1, "rgba(0,0,0,0.22)");
-          ctx.fillStyle = sheen;
-          ctx.fillRect(0, 0, w, h);
+          sheen.addColorStop(0, "rgba(255,255,255,0.34)"); sheen.addColorStop(0.6, "rgba(255,255,255,0.03)"); sheen.addColorStop(1, "rgba(0,0,0,0.22)");
+          ctx.fillStyle = sheen; ctx.fillRect(0, 0, w, h);
 
-          // Базовый минималистичный символ блокнота (если ещё нет мазков, служит подсказкой)
-          ctx.save();
-          ctx.strokeStyle = currentGrad === "pearl" ? "rgba(33,26,20,0.22)" : "rgba(255,255,255,0.28)";
-          ctx.lineWidth = 4;
-          ctx.lineCap = "round";
+          ctx.strokeStyle = curGrad === "pearl" ? "rgba(33,26,20,0.22)" : "rgba(255,255,255,0.28)";
+          ctx.lineWidth = 4; ctx.lineCap = "round";
           ctx.strokeRect(cx - 32, cy - 38, 64, 76);
-          ctx.beginPath();
-          ctx.moveTo(cx - 16, cy - 14); ctx.lineTo(cx + 16, cy - 14);
-          ctx.moveTo(cx - 16, cy + 2);  ctx.lineTo(cx + 16, cy + 2);
-          ctx.moveTo(cx - 16, cy + 18); ctx.lineTo(cx + 6, cy + 18);
-          ctx.stroke();
-          ctx.restore();
+          ctx.beginPath(); ctx.moveTo(cx - 16, cy - 14); ctx.lineTo(cx + 16, cy - 14); ctx.moveTo(cx - 16, cy + 2); ctx.lineTo(cx + 16, cy + 2); ctx.moveTo(cx - 16, cy + 18); ctx.lineTo(cx + 6, cy + 18); ctx.stroke();
 
-          // Мазки пользователя с симметрией
-          const allStrokes = activeStroke ? [...strokes, activeStroke] : strokes;
-          allStrokes.forEach((st) => {
+          const all = activeStroke ? [...strokes, activeStroke] : strokes;
+          all.forEach((st) => {
             if (st.pts.length < 2) return;
-            for (let s = 0; s < st.sym; s++) {
-              const angle = (Math.PI * 2 * s) / st.sym;
-              ctx.save();
-              ctx.translate(cx, cy);
-              ctx.rotate(angle);
-              ctx.translate(-cx, -cy);
-              ctx.beginPath();
-              ctx.moveTo(st.pts[0].x, st.pts[0].y);
+            for (let k = 0; k < st.sym; k++) {
+              ctx.save(); ctx.translate(cx, cy); ctx.rotate((TWO_PI * k) / st.sym); ctx.translate(-cx, -cy);
+              ctx.beginPath(); ctx.moveTo(st.pts[0].x, st.pts[0].y);
               for (let i = 1; i < st.pts.length - 1; i++) {
-                const mx = (st.pts[i].x + st.pts[i + 1].x) / 2;
-                const my = (st.pts[i].y + st.pts[i + 1].y) / 2;
-                ctx.quadraticCurveTo(st.pts[i].x, st.pts[i].y, mx, my);
+                ctx.quadraticCurveTo(st.pts[i].x, st.pts[i].y, (st.pts[i].x + st.pts[i + 1].x) / 2, (st.pts[i].y + st.pts[i + 1].y) / 2);
               }
-              const last = st.pts[st.pts.length - 1];
-              ctx.lineTo(last.x, last.y);
-              ctx.strokeStyle = currentGrad === "pearl" ? "rgba(33,26,20,0.82)" : "rgba(255,255,255,0.92)";
-              ctx.lineWidth = 5;
-              ctx.lineCap = "round";
-              ctx.lineJoin = "round";
-              ctx.stroke();
-              ctx.restore();
+              ctx.lineTo(st.pts[st.pts.length - 1].x, st.pts[st.pts.length - 1].y);
+              ctx.strokeStyle = curGrad === "pearl" ? "rgba(33,26,20,0.84)" : "rgba(255,255,255,0.92)";
+              ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.stroke(); ctx.restore();
             }
           });
         }
 
-        function getCanvasPos(e) {
+        const pos = (e) => {
           const r = paintCanvas.getBoundingClientRect();
-          return {
-            x: ((e.clientX - r.left) / r.width) * paintCanvas.width,
-            y: ((e.clientY - r.top) / r.height) * paintCanvas.height
-          };
-        }
-
-        paintCanvas.addEventListener("pointerdown", (e) => {
-          paintCanvas.setPointerCapture(e.pointerId);
-          activeStroke = { sym: symmetry, pts: [getCanvasPos(e)] };
-          drawIconStudio();
-        });
-        paintCanvas.addEventListener("pointermove", (e) => {
-          if (!activeStroke) return;
-          activeStroke.pts.push(getCanvasPos(e));
-          drawIconStudio();
-        });
-        const finishStroke = () => {
-          if (!activeStroke) return;
-          if (activeStroke.pts.length > 1) strokes.push(activeStroke);
-          activeStroke = null;
-          drawIconStudio();
+          return { x: ((e.clientX - r.left) / r.width) * paintCanvas.width, y: ((e.clientY - r.top) / r.height) * paintCanvas.height };
         };
-        paintCanvas.addEventListener("pointerup", finishStroke);
-        paintCanvas.addEventListener("pointercancel", finishStroke);
+        paintCanvas.addEventListener("pointerdown", (e) => { paintCanvas.setPointerCapture(e.pointerId); activeStroke = { sym, pts: [pos(e)] }; drawStudio(); });
+        paintCanvas.addEventListener("pointermove", (e) => { if (!activeStroke) return; activeStroke.pts.push(pos(e)); drawStudio(); });
+        const end = () => { if (!activeStroke) return; if (activeStroke.pts.length > 1) strokes.push(activeStroke); activeStroke = null; drawStudio(); };
+        paintCanvas.addEventListener("pointerup", end);
+        paintCanvas.addEventListener("pointercancel", end);
 
-        document.querySelectorAll("[data-grad]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            currentGrad = btn.dataset.grad;
-            document.querySelectorAll("[data-grad]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-            drawIconStudio();
-          });
-        });
-
-        document.querySelectorAll("[data-sym]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            symmetry = parseInt(btn.dataset.sym, 10) || 1;
-            document.querySelectorAll("[data-sym]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-          });
-        });
-
-        const clearBtn = document.getElementById("studio-clear");
-        if (clearBtn) {
-          clearBtn.addEventListener("click", () => {
-            strokes.length = 0;
-            activeStroke = null;
-            drawIconStudio();
-          });
-        }
-
-        drawIconStudio();
+        document.querySelectorAll("[data-grad]").forEach((b) => b.addEventListener("click", () => {
+          curGrad = b.dataset.grad;
+          document.querySelectorAll("[data-grad]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+          drawStudio();
+        }));
+        document.querySelectorAll("[data-sym]").forEach((b) => b.addEventListener("click", () => {
+          sym = parseInt(b.dataset.sym, 10) || 1;
+          document.querySelectorAll("[data-sym]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        }));
+        document.getElementById("studio-clear")?.addEventListener("click", () => { strokes.length = 0; activeStroke = null; drawStudio(); });
+        drawStudio();
       }
 
-      // Счётчик скачиваний v4.0 с GitHub
-      const dlCount = document.getElementById("dl-count");
-      fetch("https://api.github.com/repos/Legoman-1337/notes/releases/tags/v4.0", {
-        headers: { Accept: "application/vnd.github+json" }
-      })
-        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      // Счётчик скачиваний v4.0
+      const dl = document.getElementById("dl-count");
+      fetch("https://api.github.com/repos/Legoman-1337/notes/releases/tags/v4.0", { headers: { Accept: "application/vnd.github+json" } })
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((rel) => {
-          if (!rel || !Array.isArray(rel.assets)) return;
-          const total = rel.assets.reduce((sum, a) => sum + (a.download_count || 0), 0);
-          if (dlCount) dlCount.textContent = total.toLocaleString("ru-RU");
+          if (rel && Array.isArray(rel.assets) && dl) {
+            dl.textContent = rel.assets.reduce((s, a) => s + (a.download_count || 0), 0).toLocaleString("ru-RU");
+          }
         })
-        .catch(() => {
-          if (dlCount) dlCount.textContent = "—";
-        });
-    })();
-  </script>
-
-  <!-- Лёгкая физика «Песочница букв» (без системных эмодзи) -->
-  <script>
-    (() => {
-      const button = document.querySelector(".sandbox-toggle");
-      const status = document.querySelector(".sandbox-status");
-      if (!button) return;
-
-      const CELL_SIZE = 48;
-      const GRAVITY = 820;
-      const MIN_FONT_SIZE = 16;
-      const bodies = [];
-      const letters = [];
-      const bodyByElement = new WeakMap();
-      const ghostContainer = document.createElement("div");
-      ghostContainer.id = "sandbox-ghost-container";
-      let enabled = false;
-      let activeBody = null;
-      let selectedBody = null;
-      let animationFrame = 0;
-      let lastFrameTime = 0;
-
-      const hasLetter = /\p{L}/u;
-      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-      const worldHeight = () => Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
-
-      function announce(msg) {
-        if (status) status.textContent = msg;
-      }
-
-      function splitGraphemes(text) {
-        if (typeof Intl.Segmenter === "function") {
-          const seg = new Intl.Segmenter("ru", { granularity: "grapheme" });
-          return Array.from(seg.segment(text), (p) => p.segment);
-        }
-        return Array.from(text);
-      }
-
-      function wrapPageLetters() {
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-          acceptNode(node) {
-            const parent = node.parentElement;
-            if (!parent || !hasLetter.test(node.nodeValue)) return NodeFilter.FILTER_REJECT;
-            if (parent.closest('script, style, svg, canvas, textarea, input, select, .sandbox-toggle, .sandbox-status, #sandbox-ghost-container')) {
-              return NodeFilter.FILTER_REJECT;
-            }
-            if (parseFloat(getComputedStyle(parent).fontSize) < MIN_FONT_SIZE) {
-              return NodeFilter.FILTER_REJECT;
-            }
-            return NodeFilter.FILTER_ACCEPT;
-          }
-        });
-        const nodes = [];
-        while (walker.nextNode()) nodes.push(walker.currentNode);
-        nodes.forEach((node) => {
-          const frag = document.createDocumentFragment();
-          splitGraphemes(node.nodeValue).forEach((part) => {
-            if (hasLetter.test(part)) {
-              const span = document.createElement("span");
-              span.className = "sandbox-letter";
-              span.textContent = part;
-              letters.push(span);
-              frag.appendChild(span);
-            } else {
-              frag.appendChild(document.createTextNode(part));
-            }
-          });
-          node.replaceWith(frag);
-        });
-      }
-
-      function paintBody(body) {
-        const maxX = Math.max(0, document.documentElement.clientWidth - body.width);
-        const maxY = Math.max(0, worldHeight() - body.height);
-        body.x = clamp(body.x, 0, maxX);
-        body.y = clamp(body.y, 0, maxY);
-        const screenY = body.y - window.scrollY;
-        body.element.style.transform = `translate3d(${body.x.toFixed(1)}px, ${screenY.toFixed(1)}px, 0) rotate(${body.rotation.toFixed(1)}deg)`;
-      }
-
-      function createLetterBody(span) {
-        const rect = span.getBoundingClientRect();
-        const cs = getComputedStyle(span);
-        const width = Math.max(4, rect.width);
-        const height = Math.max(4, rect.height);
-        const ghost = document.createElement("span");
-        ghost.className = "sandbox-ghost";
-        ghost.textContent = span.textContent;
-        ghost.setAttribute("aria-hidden", "true");
-        ghost.style.width = `${width}px`;
-        ghost.style.height = `${height}px`;
-        ghost.style.font = cs.font;
-        ghost.style.lineHeight = cs.lineHeight;
-        ghost.style.color = cs.color;
-
-        const body = {
-          source: span,
-          element: ghost,
-          x: rect.left,
-          y: rect.top + window.scrollY,
-          width,
-          height,
-          mass: clamp(width * height, 40, 5000),
-          vx: 0,
-          vy: 0,
-          rotation: 0,
-          dragging: false,
-          pinned: false,
-          sleeping: false,
-          supported: false,
-          sleepTime: 0,
-          pointerId: null,
-          offsetX: 0,
-          offsetY: 0,
-          targetX: rect.left,
-          targetY: rect.top + window.scrollY,
-          lastPointerX: 0,
-          lastPointerY: 0,
-          lastPointerTime: 0
-        };
-        span.classList.add("is-detached");
-        bodyByElement.set(ghost, body);
-        bodies.push(body);
-        ghostContainer.appendChild(ghost);
-        paintBody(body);
-        return body;
-      }
-
-      function animate(now) {
-        animationFrame = 0;
-        if (!enabled) return;
-        const dt = lastFrameTime ? clamp((now - lastFrameTime) / 1000, 0, 0.024) : 1 / 60;
-        lastFrameTime = now;
-        const wh = worldHeight();
-        const rw = document.documentElement.clientWidth;
-
-        bodies.forEach((b) => {
-          if (b.dragging) {
-            b.sleeping = false;
-            b.x = b.targetX;
-            b.y = b.targetY;
-            b.rotation = clamp(b.vx * 0.01, -18, 18);
-          } else if (!b.pinned && !b.sleeping) {
-            const floor = Math.max(0, wh - b.height);
-            b.vy += GRAVITY * dt;
-            b.x += b.vx * dt;
-            b.y += b.vy * dt;
-            b.vx *= 0.99;
-            b.vy *= 0.99;
-            b.rotation += b.vx * dt * 0.03;
-
-            if (b.x < 0 || b.x > rw - b.width) {
-              b.x = clamp(b.x, 0, Math.max(0, rw - b.width));
-              b.vx *= -0.35;
-            }
-            if (b.y >= floor) {
-              b.y = floor;
-              b.supported = true;
-              if (Math.abs(b.vy) < 38) b.vy = 0;
-              else b.vy *= -0.28;
-              b.vx *= 0.88;
-            }
-            if (b.supported && Math.abs(b.vx) < 18 && Math.abs(b.vy) < 20) {
-              b.sleepTime += dt;
-              if (b.sleepTime > 0.3) {
-                b.sleeping = true;
-                b.vx = 0;
-                b.vy = 0;
-              }
-            }
-          }
-          paintBody(b);
-        });
-
-        if (bodies.some((b) => b.dragging || (!b.sleeping && !b.pinned))) {
-          animationFrame = requestAnimationFrame(animate);
-        } else {
-          lastFrameTime = 0;
-        }
-      }
-
-      function requestFrame() {
-        if (enabled && !animationFrame) animationFrame = requestAnimationFrame(animate);
-      }
-
-      function activate() {
-        if (enabled) return;
-        enabled = true;
-        wrapPageLetters();
-        if (!ghostContainer.parentElement) document.body.appendChild(ghostContainer);
-        document.documentElement.classList.add("sandbox-active");
-        button.setAttribute("aria-pressed", "true");
-        button.textContent = "Выключить песочницу";
-        announce("Песочница букв включена.");
-      }
-
-      function deactivate() {
-        if (!enabled) return;
-        enabled = false;
-        activeBody = null;
-        selectedBody = null;
-        if (animationFrame) cancelAnimationFrame(animationFrame);
-        animationFrame = 0;
-        bodies.forEach((b) => b.element.remove());
-        bodies.length = 0;
-        letters.forEach((s) => {
-          if (!s.isConnected) return;
-          s.classList.remove("is-detached");
-          s.replaceWith(document.createTextNode(s.textContent));
-        });
-        letters.length = 0;
-        document.documentElement.classList.remove("sandbox-active");
-        button.setAttribute("aria-pressed", "false");
-        button.textContent = "Включить песочницу букв";
-        announce("Песочница букв выключена.");
-      }
-
-      button.addEventListener("click", () => (enabled ? deactivate() : activate()));
-
-      document.addEventListener("pointerdown", (e) => {
-        if (!enabled || e.button !== 0) return;
-        const ghost = e.target.closest && e.target.closest(".sandbox-ghost");
-        const span = e.target.closest && e.target.closest(".sandbox-letter:not(.is-detached)");
-        const body = ghost ? bodyByElement.get(ghost) : span ? createLetterBody(span) : null;
-        if (!body) return;
-        e.preventDefault();
-        body.dragging = true;
-        body.sleeping = false;
-        body.pinned = false;
-        body.element.classList.remove("is-pinned");
-        body.pointerId = e.pointerId;
-        body.offsetX = e.clientX - body.x;
-        body.offsetY = e.clientY + window.scrollY - body.y;
-        body.targetX = body.x;
-        body.targetY = body.y;
-        body.lastPointerX = e.clientX;
-        body.lastPointerY = e.clientY;
-        body.lastPointerTime = performance.now();
-        activeBody = body;
-        selectedBody = body;
-        try { body.element.setPointerCapture(e.pointerId); } catch (_) {}
-        requestFrame();
-      });
-
-      document.addEventListener("pointermove", (e) => {
-        const b = activeBody;
-        if (!b || e.pointerId !== b.pointerId) return;
-        const now = performance.now();
-        const dt = Math.max(0.008, (now - b.lastPointerTime) / 1000);
-        b.vx = clamp((e.clientX - b.lastPointerX) / dt, -1400, 1400);
-        b.vy = clamp((e.clientY - b.lastPointerY) / dt, -1400, 1400);
-        b.lastPointerX = e.clientX;
-        b.lastPointerY = e.clientY;
-        b.lastPointerTime = now;
-        b.targetX = e.clientX - b.offsetX;
-        b.targetY = e.clientY + window.scrollY - b.offsetY;
-        requestFrame();
-      }, { passive: true });
-
-      const stopDrag = (e) => {
-        if (!activeBody || (e.pointerId !== undefined && e.pointerId !== activeBody.pointerId)) return;
-        activeBody.dragging = false;
-        activeBody.pointerId = null;
-        activeBody = null;
-        requestFrame();
-      };
-      document.addEventListener("pointerup", stopDrag);
-      document.addEventListener("pointercancel", stopDrag);
-
-      window.addEventListener("keydown", (e) => {
-        if (!enabled || !selectedBody) return;
-        if (e.code === "KeyC" || e.key === "c" || e.key === "с") {
-          selectedBody.pinned = !selectedBody.pinned;
-          selectedBody.element.classList.toggle("is-pinned", selectedBody.pinned);
-          if (!selectedBody.pinned) {
-            selectedBody.sleeping = false;
-            requestFrame();
-          }
-        }
-      });
-
-      window.addEventListener("scroll", () => {
-        if (enabled) bodies.forEach(paintBody);
-      }, { passive: true });
+        .catch(() => { if (dl) dl.textContent = "—"; });
     })();
   </script>
 </body>

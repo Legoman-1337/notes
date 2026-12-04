@@ -6,6 +6,7 @@
 - **Готовые сборки:** https://github.com/Legoman-1337/notes/releases
 - **Telegram-канал новостей:** https://t.me/udobnizametki
 - **Бот поддержки и восстановления:** https://t.me/udobnizametki_bot
+- **Оферта** https://legoman-1337.github.io/notes/offer.html
 
 ---
 
